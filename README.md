@@ -14,6 +14,7 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 │   │   ├── live_voice_prompt.docx   # Live voice conversation brief
 │   │   └── oefeningen/              # Editable worksheets (hidden white Antwoordmodel)
 │   │       └── oefening_*.docx
+│   ├── checkpoints/                 # Delayed zero-hint "Zonder Hulp" mastery checkpoints
 │   ├── audio/                       # inbox/ (your voice memos) & tutor/ (spoken Dutch clips)
 │   └── anki/                        # Anki Cloze CSV decks, config.json, and manifest.json
 ├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, dutch_tts.py)
@@ -73,4 +74,5 @@ python3 scripts/anki_sync.py push road_to_B1/anki/les01_perfectum.csv --dry-run
 python3 scripts/anki_sync.py push road_to_B1/anki/les01_perfectum.csv
 python3 scripts/anki_sync.py adopt road_to_B1/anki/dutch_week1_anki_cloze-v2.csv
 python3 scripts/anki_sync.py inspect --struggling
+python3 scripts/anki_sync.py inspect --by-tag --struggling
 ```

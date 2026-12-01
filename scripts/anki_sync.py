@@ -464,6 +464,102 @@ def cmd_push(args: argparse.Namespace) -> int:
     return 0
 
 
+def fetch_cards_info(card_ids: list[int], chunk_size: int = 250) -> list[dict[str, Any]]:
+    """Fetch cardsInfo in chunks to stay well within AnkiConnect payload limits."""
+    results: list[dict[str, Any]] = []
+    for i in range(0, len(card_ids), chunk_size):
+        chunk = card_ids[i : i + chunk_size]
+        if chunk:
+            results.extend(anki_invoke("cardsInfo", {"cards": chunk}) or [])
+    return results
+
+
+def summarize_tag_mastery(
+    note_infos: list[dict[str, Any]],
+    card_infos: list[dict[str, Any]],
+    min_lapses: int = 2,
+) -> list[dict[str, Any]]:
+    """Aggregate card review telemetry grouped by note tag."""
+    note_tags: dict[int, list[str]] = {}
+    for info in note_infos:
+        nid = info.get("noteId")
+        if nid is not None:
+            note_tags[int(nid)] = list(info.get("tags", []))
+
+    stats: dict[str, dict[str, Any]] = {}
+    for ci in card_infos:
+        nid = ci.get("note")
+        if nid is None:
+            continue
+        tags = note_tags.get(int(nid), [])
+        reps = int(ci.get("reps", 0) or 0)
+        lapses = int(ci.get("lapses", 0) or 0)
+        interval = int(ci.get("interval", 0) or 0)
+        factor = int(ci.get("factor", 0) or 0)
+
+        for tag in tags:
+            row = stats.setdefault(
+                tag,
+                {
+                    "tag": tag,
+                    "cards": 0,
+                    "new": 0,
+                    "mature": 0,
+                    "reviewed": 0,
+                    "lapses": 0,
+                    "struggling": 0,
+                    "ease_sum": 0,
+                    "ease_count": 0,
+                    "ivl_sum": 0,
+                },
+            )
+            row["cards"] += 1
+            if reps == 0:
+                row["new"] += 1
+            else:
+                row["reviewed"] += 1
+                row["ivl_sum"] += max(interval, 0)
+            if interval >= 21:
+                row["mature"] += 1
+            row["lapses"] += lapses
+            if lapses >= min_lapses:
+                row["struggling"] += 1
+            if factor > 0:
+                row["ease_sum"] += factor
+                row["ease_count"] += 1
+
+    rows: list[dict[str, Any]] = []
+    for row in stats.values():
+        avg_ease = (row["ease_sum"] / row["ease_count"] / 10.0) if row["ease_count"] else None
+        avg_ivl = (row["ivl_sum"] / row["reviewed"]) if row["reviewed"] else None
+        lapse_rate = row["lapses"] / row["cards"] if row["cards"] else 0.0
+        rows.append(
+            {
+                "tag": row["tag"],
+                "cards": row["cards"],
+                "new": row["new"],
+                "mature": row["mature"],
+                "lapses": row["lapses"],
+                "struggling": row["struggling"],
+                "avg_ease": avg_ease,
+                "avg_ivl": avg_ivl,
+                "lapse_rate": lapse_rate,
+            }
+        )
+
+    # Sort weakest / most struggling tags first so spiral review targets pop to the top.
+    rows.sort(
+        key=lambda r: (
+            -r["struggling"],
+            -r["lapse_rate"],
+            r["avg_ease"] if r["avg_ease"] is not None else 999.0,
+            -r["cards"],
+            r["tag"],
+        )
+    )
+    return rows
+
+
 def cmd_inspect(args: argparse.Namespace) -> int:
     cfg = load_config()
     deck = args.deck or cfg["deck"]
@@ -477,14 +573,36 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         return 0
 
     infos = anki_invoke("notesInfo", {"notes": note_ids})
-    tag_counts: dict[str, int] = {}
-    for info in infos:
-        for tag in info.get("tags", []):
-            tag_counts[tag] = tag_counts.get(tag, 0) + 1
+    if args.by_tag:
+        card_ids: list[int] = []
+        for info in infos:
+            card_ids.extend(int(cid) for cid in info.get("cards", []))
+        card_infos = fetch_cards_info(card_ids)
+        rows = summarize_tag_mastery(infos, card_infos, min_lapses=args.min_lapses)
+        print(
+            f"\nTag mastery summary (weakest first; struggling = lapses >= {args.min_lapses}):"
+        )
+        print(
+            f"  {'Tag':22s} {'Cards':>5s} {'New':>4s} {'Mat':>4s} "
+            f"{'Lapses':>6s} {'Strug':>5s} {'AvgEase':>8s} {'AvgIvl':>7s}"
+        )
+        print("  " + "-" * 68)
+        for r in rows:
+            ease_s = f"{r['avg_ease']:.0f}%" if r["avg_ease"] is not None else "—"
+            ivl_s = f"{r['avg_ivl']:.1f}d" if r["avg_ivl"] is not None else "—"
+            print(
+                f"  {r['tag']:22s} {r['cards']:5d} {r['new']:4d} {r['mature']:4d} "
+                f"{r['lapses']:6d} {r['struggling']:5d} {ease_s:>8s} {ivl_s:>7s}"
+            )
+    else:
+        tag_counts: dict[str, int] = {}
+        for info in infos:
+            for tag in info.get("tags", []):
+                tag_counts[tag] = tag_counts.get(tag, 0) + 1
 
-    print("\nTag distribution:")
-    for tag, count in sorted(tag_counts.items(), key=lambda kv: (-kv[1], kv[0])):
-        print(f"  {tag:20s} {count}")
+        print("\nTag distribution:")
+        for tag, count in sorted(tag_counts.items(), key=lambda kv: (-kv[1], kv[0])):
+            print(f"  {tag:20s} {count}")
 
     if args.struggling:
         lapse_query = f'{query} prop:lapses>={args.min_lapses}'
@@ -530,9 +648,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_push.add_argument("--no-sync", action="store_true", help="Skip AnkiWeb sync after push")
     p_push.set_defaults(func=cmd_push)
 
-    p_insp = sub.add_parser("inspect", help="Inspect Anki deck tag counts and struggling cards.")
+    p_insp = sub.add_parser("inspect", help="Inspect Anki deck tag counts, tag mastery, and struggling cards.")
     p_insp.add_argument("--deck", help="Deck name (default from config.json)")
     p_insp.add_argument("--tag", help="Filter by tag")
+    p_insp.add_argument(
+        "--by-tag",
+        action="store_true",
+        help="Show per-tag mastery stats (new, mature, lapses, struggling, avg ease & interval)",
+    )
     p_insp.add_argument("--struggling", action="store_true", help="Show cards with lapses")
     p_insp.add_argument("--min-lapses", type=int, default=2, help="Minimum lapses threshold (default: 2)")
     p_insp.set_defaults(func=cmd_inspect)

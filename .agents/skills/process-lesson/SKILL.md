@@ -12,17 +12,22 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
 
 ## Steps
 
-1. **Inspect existing state**
-   - Check `road_to_B1/` and `road_to_B1/lesXX/` for the new PDF file (if the PDF was dropped at the root of `road_to_B1/`, move it into `road_to_B1/lesXX/`).
-   - Read the running curriculum index using:
+1. **Inspect existing state & review telemetry**
+   - Check `road_to_B1/` and `road_to_B1/lesXX/` for the new PDF/DOCX file (if it was dropped at the root of `road_to_B1/`, move it into `road_to_B1/lesXX/`).
+   - Read the running curriculum index & granular mastery table using:
      ```bash
      python3 scripts/docx_tools.py read road_to_B1/index.docx
      ```
-     to see the lesson number, previous topics, and any recurring mistakes to reinforce.
+     to see the lesson number, previous sub-skill states (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), and active items in `Aandachtspunten & Lastige Gevallen`.
    - Read `road_to_B1/anki/manifest.json` and `road_to_B1/anki/config.json` to see existing card sets and the target deck.
+   - If AnkiConnect is reachable, run:
+     ```bash
+     python3 scripts/anki_sync.py inspect --by-tag --struggling
+     ```
+     Use weak tags and struggling cards to choose spiral-review items for the worksheet and live voice brief.
 
-2. **Read the lesson PDF thoroughly**
-   - Use `read_file` on the PDF (review both OCR and rendered page images so formatted tables or typos are caught accurately).
+2. **Read the lesson PDF/DOCX thoroughly**
+   - Use `read_file` on the PDF (review both OCR and rendered page images so formatted tables or typos are caught accurately) or `scripts/docx_tools.py read` if the tutor provided a `.docx`.
    - Gently correct any typos from the raw class notes in the structured overview.
 
 3. **Create structured `.docx` lesson overview (no `.md` files)**
@@ -30,19 +35,26 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
      - Lesson metadata (number, date, topic)
      - Conversation highlights & useful expressions (`Het gesprek`)
      - Vocabulary table (`Vocabulair`) with Dutch, explanation/translation, and usage/gender (`de`/`het`) notes
-     - Grammar breakdown (`Grammatica`) with concise rules, examples, and exceptions
+     - Grammar breakdown (`Grammatica`) with concise rules, examples, exceptions, AND a compact **"Hoe kies je?"** (2–4 step decision checklist) for each tricky contrast (grounded in the tutor's real examples and *Code+ Deel 3* keys—these same cues become your hint prompts during coaching)
      - Homework & next-lesson preview (`Huiswerk / Volgende les`)
-   - Update `road_to_B1/index.docx` via `scripts/docx_tools.py write` with the new lesson entry, grammar topics, vocab highlights, and upcoming focus.
+   - Update `road_to_B1/index.docx` via `scripts/docx_tools.py write`:
+     - Add the new lesson row to `Lessenoverzicht`.
+     - Add the lesson's decision-level sub-skills to the `Vaardigheden & Beheersing` table (starting at `nieuw` or `met hulp`).
+     - Log any new tricky traps under `Aandachtspunten & Lastige Gevallen`.
 
-4. **Create weekly `.docx` practice exercises & live voice brief (100% in Dutch)**
-   - Pipe the worksheet Markdown directly into `python3 scripts/docx_tools.py write road_to_B1/lesXX/oefeningen/oefening_<onderwerp>.docx`. **Write the entire worksheet in clear A2/B1 Dutch** (instructions, hints, exercises, and hidden white-text `Antwoordmodel` — no English instructions or EN->NL translations). Include a progressive mix of:
-     - Invuloefeningen (`hebben`/`zijn`, werkwoordsvormen, signaalwoorden)
-     - Zinnen herschrijven (bijv. presens -> perfectum, `want` -> `omdat`)
-     - Woordenschat- en contrastoefeningen met Nederlandse context
-     - Een korte schrijf- of spreekopdracht
-     - A `<details><summary>Antwoordmodel</summary>...</details>` block at the bottom (automatically rendered in invisible white text on a new page for agent grading).
-   - Pipe a tailored **Live Voice Conversation Brief** (in Dutch) directly into `python3 scripts/docx_tools.py write road_to_B1/lesXX/live_voice_prompt.docx`, ready to copy-paste into Gemini Live / ChatGPT Voice and incorporating the week's grammar/vocab plus active watchlist items from `road_to_B1/index.docx`.
-   - If AnkiConnect is reachable, optionally run `python3 scripts/anki_sync.py inspect --struggling` and weave 1–2 struggling patterns into the worksheet and live voice brief.
+4. **Create weekly `.docx` practice worksheet & live voice brief (100% in Dutch)**
+   - Pipe the worksheet Markdown directly into `python3 scripts/docx_tools.py write road_to_B1/lesXX/oefeningen/oefening_<onderwerp>.docx`. **Write the entire worksheet in clear A2/B1 Dutch** (instructions, hints, exercises, and hidden white-text `Antwoordmodel` — no English instructions or EN->NL translations).
+   - Include a one-line confidence tip at the top: *"Zet een `?` achter een zin als je twijfelde (dan weten we wat extra aandacht nodig heeft)."*
+   - Follow a **Worked → Faded → Interleaved** progression:
+     1. **Deel 1 — Voorbeeld & Half-ingevuld (Worked → Faded):** 1–2 solved examples explicitly showing the decision steps (*bijv. 1. signaalwoord? → 2. woordvolgorde? → 3. werkwoord vast of los?*), followed by 2–3 partially scaffolded items.
+     2. **Deel 2 — Zelfstandig oefenen (Nieuwe stof):** Short, focused practice on the week's core grammar/vocab with light or no rule reminders.
+     3. **Deel 3 — Gemengde Oefening (Interleaving + ~30% Spiraalherhaling):** **No rule header and no tense/grammar labels!** Blindly mix the new structures with ~30% items drawn from earlier lessons, `Aandachtspunten & Lastige Gevallen`, and weak Anki tags so Eduardo must choose the right structure from natural context and time signals alone.
+     4. **Deel 4 — Kies & Leg uit (ShadowBox-oordeel):** 2–3 realistic Dutch mini-scenarios, each with 3 plausible responses (1 natural, 1 subtle grammar trap, 1 grammatically okay but unnatural/wrong nuance). Ask Eduardo to pick/rank the best option **and write 1 Dutch sentence explaining *waarom***.
+     5. **Deel 5 — Korte vrije schrijf- of spreekopdracht (Zonder spiekbriefje):** A realistic 4–6 sentence writing or voice-note prompt with **no** word bank or grammar checklist (scaffolding fully faded).
+     - Place a `<details><summary>Antwoordmodel</summary>...</details>` block at the bottom (automatically rendered in invisible white text on a new page for agent grading), including brief native rationales for Deel 4.
+   - Pipe a tailored **Live Voice Conversation Brief** (in Dutch) directly into `python3 scripts/docx_tools.py write road_to_B1/lesXX/live_voice_prompt.docx`, ready to copy-paste into Gemini Live / ChatGPT Voice. Include:
+     - The week's grammar/vocab + 1–2 active watchlist/struggling-tag items.
+     - Explicit coaching instructions: keep natural recasts for minor slips so conversation flows, **and** for the week's 2–3 focus patterns, pause briefly with a 1-shot hint (*"Probeer die zin met `omdat` nog één keer — waar komt het werkwoord?"*) so Eduardo self-corrects rather than only hearing the answer.
 
 5. **Create & validate Anki Cloze cards**
    - Create `road_to_B1/anki/lesXX_<topic>.csv` using the project's standard Cloze CSV format:
@@ -57,7 +69,7 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
      - Use `{{c1::target::hint}}` (and optional `{{c2::...}}` for paired grammar like auxiliary + participle or conjunction + verb order). **Never spoil the Dutch target or grammar rule in the front hint**: use neutral `hebben / zijn` for auxiliary choice/conjugation, plain meaning hints for verbs/vocab (no Dutch verb spelling like `(op-ge-staan)`), and put all grammar explanations in column 2 (`Back Extra`).
      - Put clear translation + concise Dutch grammar cue in column 2.
      - Quote any CSV field containing a comma.
-     - Tag with `lesX` plus lowercase topic tags (e.g., `les2 separable signaalwoorden`).
+     - Tag with `lesX` plus consistent lowercase grammar/topic tags (e.g., `les2 separable bijzin signaalwoorden`) so `anki_sync.py inspect --by-tag` tracks mastery cleanly per skill.
    - Register the new CSV in `road_to_B1/anki/manifest.json` with `"status": "pending"`.
    - Validate offline:
      ```bash

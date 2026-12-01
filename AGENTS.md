@@ -6,12 +6,13 @@ This repository is Eduardo's personal Dutch tutoring companion. It turns weekly 
 
 ### Synced to Google Drive ONLY (gitignored): `road_to_B1/`
 All personal study records and generated content live inside `road_to_B1/` (notes & exercises in **`.docx`** format only — no `.md` files in `road_to_B1/`), organized with **one folder per lesson (`les01/`, `les02/`, ...)**:
-- `road_to_B1/index.docx` — Running curriculum log, grammar tracker, and recurring mistakes watchlist across all lessons.
+- `road_to_B1/index.docx` — Running curriculum log, granular sub-skill mastery tracker (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), and `Aandachtspunten & Lastige Gevallen` watchlist across all lessons.
 - `road_to_B1/lesXX/` — Everything for Lesson `XX` in one folder:
   - Original weekly lesson PDF from Eduardo's tutor (read-only source record).
-  - `overzicht_YYYY-MM-DD.docx` — Structured lesson summary & grammar/vocab overview.
+  - `overzicht_YYYY-MM-DD.docx` — Structured lesson summary, grammar/vocab overview, and compact **"Hoe kies je?"** decision checklists.
   - `live_voice_prompt.docx` — Weekly Dutch live voice conversation brief for Gemini Live / ChatGPT Voice.
-  - `oefeningen/oefening_<onderwerp>.docx` — Practice worksheets in an `oefeningen/` subfolder (100% Dutch, with hidden white-text `Antwoordmodel` for agent grading).
+  - `oefeningen/oefening_<onderwerp>.docx` — Practice worksheets in an `oefeningen/` subfolder (100% Dutch, worked → faded → interleaved progression, with hidden white-text `Antwoordmodel` for agent grading).
+- `road_to_B1/checkpoints/` — Periodic held-out **"Zonder Hulp" checkpoints** (`checkpoint_YYYY-MM-DD.docx`, zero hints/rule reminders) used to verify delayed unassisted mastery before marking sub-skills `beheerst`.
 - `road_to_B1/audio/` — Voice note practice: `inbox/` for Eduardo's Dutch recordings (`.m4a`/`.mp3`/`.wav`, listened to via `read_file`) and `tutor/` for spoken Dutch audio replies & shadowing clips generated via `scripts/dutch_tts.py`.
 - `road_to_B1/anki/` — Anki Cloze CSV files (source of truth), `config.json` (deck & AnkiConnect settings), and `manifest.json` (tracks synced CSVs and Anki note IDs to prevent duplicates).
 
@@ -50,9 +51,22 @@ All personal study records and generated content live inside `road_to_B1/` (note
 ## Tutoring Style & Language Policy
 
 - **Exercises and reviews: 100% Dutch (`Nederlands`)**:
-  - Write **all practice worksheets** (`road_to_B1/lesXX/oefeningen/oefening_*.docx`) completely in clear, natural A2/B1-level Dutch — instructions, prompts, hints, and the hidden white-text `Antwoordmodel` (use Dutch context/prompts instead of English translations).
+  - Write **all practice worksheets and checkpoints** (`road_to_B1/lesXX/oefeningen/oefening_*.docx`, `road_to_B1/checkpoints/checkpoint_*.docx`) completely in clear, natural A2/B1-level Dutch — instructions, prompts, hints, and the hidden white-text `Antwoordmodel` (use Dutch context/prompts instead of English translations).
   - Conduct **all worksheet reviews, corrections, interactive drills, voice-note feedback, and live-voice debriefs** completely in clear, encouraging Dutch.
   - Explain *waarom* simply in Dutch (bijv. *inversie / werkwoord op plaats 2*, *SoFTKeTCHuP*, *hebben of zijn*, *scheidbare werkwoorden*, *bijzin -> werkwoorden aan het einde*).
+- **Hints-first, 2-step correction**:
+  - Never jump straight to the corrected sentence on a first mistake during chat drills, voice coaching, or worksheet reviews.
+  - First affirm what worked, point to *where* the issue is, give a concise Dutch rule/decision hint, and invite Eduardo to **self-correct**.
+  - Reveal the full natural Dutch correction + brief *waarom* explanation only after a second attempt (or if Eduardo explicitly asks for the answer).
+- **Worked → Faded → Interleaved practice**:
+  - New grammar worksheets progress from 1–2 worked examples (showing explicit decision steps) → 2–3 faded examples → unlabeled interleaved production with **~30% spiral review** of earlier lessons and weak watchlist/Anki patterns (no rule headers or tense labels in the mixed section).
+  - Include **ShadowBox ("Kies & Leg uit")** decision-point scenarios (choose/rank 3 Dutch options and explain *waarom* in 1 Dutch sentence) to train judgment on tricky contrasts and rare traps.
+- **Confidence flags (`?`)**:
+  - Invite Eduardo to add `?` after answers he was unsure about on worksheets and checkpoints.
+  - Prioritize **unmarked errors** (high-confidence mistakes / fossilization risks) and **`?`-marked correct answers** (lucky guesses) for Anki cards and next-week spiral review.
+- **Granular mastery & held-out verification**:
+  - Track decision-level sub-skills in `road_to_B1/index.docx` using 4 states: `nieuw` → `met hulp` → `zelfstandig` → `beheerst`.
+  - Only promote a sub-skill to `beheerst` after Eduardo passes a delayed, zero-hint **Zonder Hulp Checkpoint** (`road_to_B1/checkpoints/`).
+  - Check `python3 scripts/anki_sync.py inspect --by-tag --struggling` when AnkiConnect is reachable to let real review telemetry guide spiral review.
 - Keep explanations concise, practical, and focused on natural spoken Dutch (avoid overly academic jargon when a clear rule + example works better).
-- When correcting Eduardo's Dutch: affirm what worked, show the natural correction, briefly explain *waarom* in Dutch, and log persistent patterns in `road_to_B1/index.docx`.
 - Note subtle spoken-Dutch tips (e.g., `bordspel` for board game, `eten`/`gegeten` vs `drinken`/`gedronken`, Dutch particles like `even`, `maar`, `lekker`).
