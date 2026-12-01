@@ -17,7 +17,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
 - `road_to_B1/anki/` — Anki Cloze CSV files (source of truth), `config.json` (deck & AnkiConnect settings), and `manifest.json` (tracks synced CSVs and Anki note IDs to prevent duplicates).
 
 ### Tracked in Git (reusable tooling & agent configuration)
-- `AGENTS.md`, `README.md`, `.gitignore`, `.agents/skills/` — Agent rules and reusable tutoring workflows.
+- `AGENTS.md`, `README.md`, `research-grounding.md`, `.gitignore`, `.agents/skills/` — Agent rules, evidence-based pedagogical grounding, and reusable tutoring workflows.
 - `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, push/update/tag cards via AnkiConnect, adopt manually imported CSVs, and inspect deck/card review stats.
 - `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text) and read `.docx` documents back (`read <in.docx>`).
 - `scripts/dutch_tts.py` — Spoken Dutch TTS CLI using neural `edge-tts` (`nl-NL-FennaNeural` / `nl-NL-MaartenNeural`) with automatic offline fallback to macOS `Xander` (`nl_NL`).

@@ -19,6 +19,7 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 │   └── anki/                        # Anki Cloze CSV decks, config.json, and manifest.json
 ├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, dutch_tts.py)
 ├── AGENTS.md                        # Always-on tutoring & Anki conventions for the AI agent
+├── research-grounding.md            # Learning-science claims & design rules behind this setup
 └── .agents/skills/                  # Reusable workflows (process-lesson, dutch-practice)
 ```
 
