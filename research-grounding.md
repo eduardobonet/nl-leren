@@ -18,7 +18,7 @@ A structured tutoring workflow combining:
 
 ## Claims and Sources
 
-Adapted from the verified evidence base in `db-maintainer-tutor/research-grounding.md` (retaining claims C1–C14; code-review-specific C15 omitted). Each claim's verification status is in the last section.
+Each claim has an ID. The verification status is in the last section.
 
 ### Compressing experience
 
@@ -81,7 +81,7 @@ Adapted from the verified evidence base in `db-maintainer-tutor/research-groundi
 
 ## Verification Status
 
-Each claim was verified against its primary source on 2026-12-01 in `db-maintainer-tutor/research-grounding.md` (with spot-checks on C3 and C12):
+Each claim was verified against its primary source on 2026-12-01 (with additional spot-checks on C3 and C12):
 
 | ID | Verdict | Note |
 | --- | --- | --- |
