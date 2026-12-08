@@ -19,7 +19,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
 ### Tracked in Git (reusable tooling & agent configuration)
 - `AGENTS.md`, `README.md`, `research-grounding.md`, `.gitignore`, `.agents/skills/` — Agent rules, evidence-based pedagogical grounding, and reusable tutoring workflows.
 - `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, push/update/tag cards via AnkiConnect, adopt manually imported CSVs, and inspect deck/card review stats.
-- `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text) and read `.docx` documents back (`read <in.docx>`).
+- `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text, with atomic writes, active Google Drive download waits, and `--if-unchanged <mtime_ns>` conflict checks), read `.docx` documents back (`read <in.docx>`, printing `[sync]` `mtime`/`mtime_ns` to `stderr`), and inspect Drive sync status (`check [path]`).
 - `scripts/dutch_tts.py` — Spoken Dutch TTS CLI using neural `edge-tts` (`nl-NL-FennaNeural` / `nl-NL-MaartenNeural`) with automatic offline fallback to macOS `Xander` (`nl_NL`).
 
 ## Core Workflows & Skills

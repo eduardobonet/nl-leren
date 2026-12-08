@@ -37,7 +37,7 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
      - Vocabulary table (`Vocabulair`) with Dutch, explanation/translation, and usage/gender (`de`/`het`) notes
      - Grammar breakdown (`Grammatica`) with concise rules, examples, exceptions, AND a compact **"Hoe kies je?"** (2–4 step decision checklist) for each tricky contrast (grounded in the tutor's real examples and *Code+ Deel 3* keys—these same cues become your hint prompts during coaching)
      - Homework & next-lesson preview (`Huiswerk / Volgende les`)
-   - Update `road_to_B1/index.docx` via `scripts/docx_tools.py write`:
+   - Update `road_to_B1/index.docx` via `scripts/docx_tools.py write road_to_B1/index.docx --if-unchanged <mtime_ns>` (using the `mtime_ns` printed by `scripts/docx_tools.py read` in Step 1 so a concurrent Google Drive sync is never clobbered):
      - Add the new lesson row to `Lessenoverzicht`.
      - Add the lesson's decision-level sub-skills to the `Vaardigheden & Beheersing` table (starting at `nieuw` or `met hulp`).
      - Log any new tricky traps under `Aandachtspunten & Lastige Gevallen`.

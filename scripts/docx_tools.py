@@ -10,8 +10,13 @@ rendered in invisible white text on a separate page for agent-assisted grading.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import hashlib
+import os
 import re
 import sys
+import tempfile
+import time
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -504,15 +509,196 @@ def markdown_to_document_xml(md_text: str) -> str:
     )
 
 
-def write_docx_from_md_text(md_text: str, out_path: Path) -> Path:
+def find_drive_tmp_dir(target: Path) -> Path | None:
+    """Locate Google Drive for Desktop's .tmp.drivedownload folder for a path."""
+    resolved = target.resolve()
+    start = resolved if resolved.is_dir() else resolved.parent
+    for parent in (start, *start.parents):
+        candidate = parent / ".tmp.drivedownload"
+        if candidate.is_dir():
+            return candidate
+        if parent == ROOT_DIR:
+            break
+    fallback = ROOT_DIR / "road_to_B1" / ".tmp.drivedownload"
+    if fallback.is_dir() and resolved.is_relative_to(fallback.parent):
+        return fallback
+    return None
+
+
+def active_drive_downloads(tmp_dir: Path) -> list[str]:
+    """Return active staging entries inside .tmp.drivedownload (ignoring .DS_Store)."""
+    try:
+        return sorted(
+            p.name
+            for p in tmp_dir.iterdir()
+            if p.name not in {".DS_Store", "Icon\r"}
+        )
+    except OSError:
+        return []
+
+
+def wait_for_drive_sync(target: Path, timeout: float = 15.0, poll: float = 0.5) -> bool:
+    """Wait until Google Drive for Desktop finishes any active download in .tmp.drivedownload."""
+    tmp_dir = find_drive_tmp_dir(target)
+    if tmp_dir is None:
+        return True
+
+    active = active_drive_downloads(tmp_dir)
+    if not active:
+        return True
+
+    if timeout <= 0:
+        print(
+            f"[sync] Warning: Google Drive download active ({len(active)} item(s) in {tmp_dir.name}).",
+            file=sys.stderr,
+        )
+        return False
+
+    print(
+        f"[sync] Waiting up to {timeout:.0f}s for Google Drive download "
+        f"({len(active)} item(s) in {tmp_dir.name})...",
+        file=sys.stderr,
+    )
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        time.sleep(poll)
+        active = active_drive_downloads(tmp_dir)
+        if not active:
+            print("[sync] Google Drive download finished.", file=sys.stderr)
+            return True
+
+    print(
+        f"[sync] Warning: Google Drive download still active after {timeout:.0f}s "
+        f"({len(active)} item(s) in {tmp_dir.name}).",
+        file=sys.stderr,
+    )
+    return False
+
+
+def wait_until_file_stable(path: Path, window: float = 0.25, max_wait: float = 3.0) -> None:
+    """If a file was modified within the last few seconds, ensure size/mtime stopped changing."""
+    if not path.exists():
+        return
+    st = path.stat()
+    if (time.time() - st.st_mtime) > 5.0:
+        return
+    deadline = time.monotonic() + max_wait
+    prev = (st.st_size, st.st_mtime_ns)
+    while time.monotonic() < deadline:
+        time.sleep(window)
+        if not path.exists():
+            return
+        cur_st = path.stat()
+        cur = (cur_st.st_size, cur_st.st_mtime_ns)
+        if cur == prev:
+            return
+        prev = cur
+
+
+def format_age(mtime_sec: float) -> str:
+    delta = max(0, int(time.time() - mtime_sec))
+    if delta < 60:
+        return f"{delta}s ago"
+    if delta < 3600:
+        return f"{delta // 60}m ago"
+    if delta < 86400:
+        hours = delta // 3600
+        mins = (delta % 3600) // 60
+        return f"{hours}h {mins}m ago"
+    days = delta // 86400
+    hours = (delta % 86400) // 3600
+    return f"{days}d {hours}h ago"
+
+
+def file_sha256_prefix(path: Path, length: int = 12) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()[:length]
+
+
+def format_sync_meta(path: Path) -> str:
+    st = path.stat()
+    mtime_str = dt.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+    resolved = path.resolve()
+    rel = resolved.relative_to(ROOT_DIR) if resolved.is_relative_to(ROOT_DIR) else path
+    return (
+        f"[sync] {rel} | mtime={mtime_str} ({format_age(st.st_mtime)}) "
+        f"| mtime_ns={st.st_mtime_ns} | size={st.st_size}B"
+    )
+
+
+def verify_unchanged(path: Path, expected: str) -> tuple[bool, str]:
+    """Check whether path still matches an expected mtime_ns, sha256 prefix, or 'absent'."""
+    token = expected.strip()
+    if token.lower() == "absent":
+        if not path.exists():
+            return True, ""
+        st = path.stat()
+        return False, f"expected file to be absent, but it exists (mtime_ns={st.st_mtime_ns})"
+
+    if not path.exists():
+        return False, f"expected mtime_ns/hash {token}, but file does not exist"
+
+    st = path.stat()
+    if token.startswith("sha256:"):
+        want = token.split(":", 1)[1].lower()
+        actual = file_sha256_prefix(path, length=max(len(want), 12))
+        if actual.startswith(want):
+            return True, ""
+        return False, f"sha256 mismatch (expected {want}, current {actual[:12]})"
+
+    if token.isdigit():
+        if str(st.st_mtime_ns) == token:
+            return True, ""
+        mtime_str = dt.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+        return (
+            False,
+            f"file changed on disk (expected mtime_ns={token}, "
+            f"current mtime_ns={st.st_mtime_ns} / {mtime_str})",
+        )
+
+    return False, f"invalid --if-unchanged token '{token}' (use mtime_ns, sha256:<hex>, or 'absent')"
+
+
+def write_docx_from_md_text(
+    md_text: str,
+    out_path: Path,
+    if_unchanged: str | None = None,
+) -> Path:
     doc_xml = markdown_to_document_xml(md_text)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("[Content_Types].xml", CONTENT_TYPES_XML)
-        zf.writestr("_rels/.rels", RELS_XML)
-        zf.writestr("word/_rels/document.xml.rels", DOC_RELS_XML)
-        zf.writestr("word/styles.xml", STYLES_XML)
-        zf.writestr("word/document.xml", doc_xml)
+
+    if if_unchanged is not None:
+        ok, reason = verify_unchanged(out_path, if_unchanged)
+        if not ok:
+            raise RuntimeError(f"Conflict check failed for {out_path}: {reason}")
+
+    fd, tmp_name = tempfile.mkstemp(
+        dir=out_path.parent,
+        prefix=".docx_tools_",
+        suffix=".tmp",
+    )
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    try:
+        with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("[Content_Types].xml", CONTENT_TYPES_XML)
+            zf.writestr("_rels/.rels", RELS_XML)
+            zf.writestr("word/_rels/document.xml.rels", DOC_RELS_XML)
+            zf.writestr("word/styles.xml", STYLES_XML)
+            zf.writestr("word/document.xml", doc_xml)
+
+        if if_unchanged is not None:
+            ok, reason = verify_unchanged(out_path, if_unchanged)
+            if not ok:
+                raise RuntimeError(f"Conflict check failed before replace for {out_path}: {reason}")
+
+        os.replace(tmp_path, out_path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
     return out_path
 
 
@@ -556,19 +742,64 @@ def cmd_write(args: argparse.Namespace) -> int:
         return 1
 
     out_path = Path(args.output)
-    write_docx_from_md_text(md_text, out_path)
-    rel = out_path.relative_to(ROOT_DIR) if out_path.is_relative_to(ROOT_DIR) else out_path
-    print(f"Wrote {rel}")
+    synced = wait_for_drive_sync(out_path, timeout=args.wait_timeout)
+    if not synced and not args.force:
+        print(
+            "Error: aborted write because Google Drive download is still in progress "
+            "(retry or pass --force).",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        write_docx_from_md_text(md_text, out_path, if_unchanged=args.if_unchanged)
+    except RuntimeError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    resolved = out_path.resolve()
+    rel = resolved.relative_to(ROOT_DIR) if resolved.is_relative_to(ROOT_DIR) else out_path
+    st = out_path.stat()
+    mtime_str = dt.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+    print(f"Wrote {rel} (mtime={mtime_str}, mtime_ns={st.st_mtime_ns})")
     return 0
 
 
 def cmd_read(args: argparse.Namespace) -> int:
     path = Path(args.file)
+    wait_for_drive_sync(path, timeout=args.wait_timeout)
     if not path.exists():
         print(f"Error: {path} not found", file=sys.stderr)
         return 1
+    wait_until_file_stable(path)
+    if not args.quiet:
+        print(format_sync_meta(path), file=sys.stderr)
     print(read_docx(path))
     return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    target = Path(args.path)
+    synced = wait_for_drive_sync(target, timeout=args.wait_timeout)
+    tmp_dir = find_drive_tmp_dir(target)
+    if tmp_dir is not None:
+        active = active_drive_downloads(tmp_dir)
+        status = "idle" if not active else f"active ({len(active)} download(s))"
+        print(f"Drive staging ({tmp_dir}): {status}")
+    else:
+        print("Drive staging: no .tmp.drivedownload folder found")
+
+    if not target.exists():
+        print(f"Error: {target} not found", file=sys.stderr)
+        return 1
+
+    if target.is_dir():
+        files = sorted(target.rglob("*.docx"), key=lambda p: p.stat().st_mtime, reverse=True)
+        for f in files:
+            print(format_sync_meta(f))
+    else:
+        print(format_sync_meta(target))
+    return 0 if synced else 2
 
 
 def main() -> int:
@@ -580,11 +811,53 @@ def main() -> int:
     p_write = sub.add_parser("write", help="Write a .docx file from stdin or --input Markdown.")
     p_write.add_argument("output", help="Destination .docx file path")
     p_write.add_argument("--input", "-i", help="Optional Markdown input file (defaults to stdin)")
+    p_write.add_argument(
+        "--if-unchanged",
+        help="Abort write if target mtime_ns (or sha256:<hex> or 'absent') changed since last read",
+    )
+    p_write.add_argument(
+        "--wait-timeout",
+        type=float,
+        default=15.0,
+        help="Seconds to wait for active Google Drive downloads before writing (default: 15, 0 to skip)",
+    )
+    p_write.add_argument(
+        "--force",
+        action="store_true",
+        help="Proceed with write even if Google Drive download wait times out",
+    )
     p_write.set_defaults(func=cmd_write)
 
     p_read = sub.add_parser("read", help="Extract text from a .docx file for reading/review.")
     p_read.add_argument("file", help="Path to .docx file")
+    p_read.add_argument(
+        "--wait-timeout",
+        type=float,
+        default=15.0,
+        help="Seconds to wait for active Google Drive downloads before reading (default: 15, 0 to skip)",
+    )
+    p_read.add_argument(
+        "--quiet",
+        "-q",
+        action="store_true",
+        help="Suppress [sync] metadata line on stderr",
+    )
     p_read.set_defaults(func=cmd_read)
+
+    p_check = sub.add_parser("check", help="Check Google Drive staging status and .docx mtimes.")
+    p_check.add_argument(
+        "path",
+        nargs="?",
+        default="road_to_B1",
+        help="File or directory to inspect (default: road_to_B1)",
+    )
+    p_check.add_argument(
+        "--wait-timeout",
+        type=float,
+        default=0.0,
+        help="Optional seconds to wait for active Google Drive downloads (default: 0)",
+    )
+    p_check.set_defaults(func=cmd_check)
 
     args = parser.parse_args()
     return args.func(args)

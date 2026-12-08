@@ -54,10 +54,17 @@ To let `scripts/anki_sync.py` push, update, tag, and inspect cards directly in A
 ### `.docx` Notes & Worksheets (`scripts/docx_tools.py`)
 ```bash
 # Write a formatted .docx directly from Markdown stdin (hides <details> Answer Key in white text)
+# Automatically waits for active Google Drive downloads and writes atomically
 python3 scripts/docx_tools.py write road_to_B1/les01/oefeningen/oefening_perfectum.docx < draft.md
 
-# Read any .docx document (index, overview, or completed worksheet) as plain text
+# Conflict-safe update (pass mtime_ns printed by `read` to avoid clobbering a concurrent Drive sync)
+python3 scripts/docx_tools.py write road_to_B1/index.docx --if-unchanged <mtime_ns> < index.md
+
+# Read any .docx document (prints [sync] mtime/mtime_ns on stderr, plain text on stdout)
 python3 scripts/docx_tools.py read road_to_B1/les01/oefeningen/oefening_perfectum.docx
+
+# Check Google Drive staging folder and recent .docx modification times
+python3 scripts/docx_tools.py check road_to_B1
 ```
 
 ### Voice & Conversation Practice (`scripts/dutch_tts.py`)

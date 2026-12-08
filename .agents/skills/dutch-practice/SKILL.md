@@ -47,7 +47,7 @@ Ask or infer which mode Eduardo wants (or default to a balanced interleaved 5–
     ```bash
     python3 scripts/docx_tools.py read road_to_B1/lesXX/oefeningen/<file>.docx
     ```
-    (The hidden white-text `Antwoordmodel` at the bottom is included for accurate grading.)
+    (The hidden white-text `Antwoordmodel` at the bottom is included for accurate grading. `docx_tools.py` automatically waits for active `.tmp.drivedownload` syncs and prints `[sync] ... mtime=...` on `stderr`—if the file's `mtime` looks stale or answers are still blank right after Eduardo says he edited it in Google Docs, warn him before grading so Drive can finish syncing.)
   - Inspect any `?` uncertainty marks:
     - **Unmarked errors** = high-confidence mistakes (highest priority for coaching & Anki).
     - **`?`-marked correct answers** = lucky guesses (affirm they're right, briefly confirm *waarom*, and keep on spiral review).
