@@ -8,7 +8,7 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 .
 ├── road_to_B1/                      # Synced with Google Drive ONLY (gitignored)
 │   ├── index.docx                   # Running curriculum log, qualitative sub-skill mastery & watchlist
-│   ├── qmatrix.xlsx                 # Quantitative Empirical KC Scorecard (Tier 1, Tier 2 Roadmap, Audit History)
+│   ├── qmatrix.xlsx                 # Quantitative Q-Matrix (Active KCs, KC Trend Matrix, Per-Date History, Roadmap, Audit Log)
 │   ├── les01/                       # One folder per lesson (PDF + overview + exercises)
 │   │   ├── Les_1-_Eduardo_-_...pdf  # Original weekly lesson PDF from tutor
 │   │   ├── overzicht_YYYY-MM-DD.docx

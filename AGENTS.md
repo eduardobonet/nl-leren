@@ -7,7 +7,7 @@ This repository is Eduardo's personal Dutch tutoring companion. It turns weekly 
 ### Synced to Google Drive ONLY (gitignored): `road_to_B1/`
 All personal study records and generated content live inside `road_to_B1/` (notes & exercises in **`.docx`**, quantitative Q-Matrix in **`.xlsx`** — no `.md` files in `road_to_B1/`), organized with **one folder per lesson (`les01/`, `les02/`, ...)**:
 - `road_to_B1/index.docx` — Running curriculum log, qualitative sub-skill mastery tracker (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), held-out checkpoints, and `Aandachtspunten & Lastige Gevallen` watchlist across all lessons.
-- `road_to_B1/qmatrix.xlsx` — Google-Sheets-friendly quantitative **Empirical KC Scorecard (Q-Matrix)** with 3 tabs (`Tier 1 - Active KCs` with live `%`/`SUM` formulas, `Tier 2 - B1 Roadmap`, and dated `Audit History`), managed via `scripts/sheet_tools.py`.
+- `road_to_B1/qmatrix.xlsx` — Google-Sheets-friendly quantitative **Empirical KC Scorecard (Q-Matrix)** with 5 tabs (`Tier 1 - Active KCs` with live `%`/`SUM` formulas, `KC Trend (Matrix)` wide `KC × Date` chart view, `KC History (By Date)` per-date × per-KC time-series log, `Tier 2 - B1 Roadmap`, and `Audit History`), managed via `scripts/sheet_tools.py`.
 - `road_to_B1/lesXX/` — Everything for Lesson `XX` in one folder:
   - Original weekly lesson PDF from Eduardo's tutor (read-only source record).
   - `overzicht_YYYY-MM-DD.docx` — Structured lesson summary, grammar/vocab overview, and compact **"Hoe kies je?"** decision checklists.
