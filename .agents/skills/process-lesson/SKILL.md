@@ -14,11 +14,12 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
 
 1. **Inspect existing state & review telemetry**
    - Check `road_to_B1/` and `road_to_B1/lesXX/` for the new PDF/DOCX file (if it was dropped at the root of `road_to_B1/`, move it into `road_to_B1/lesXX/`).
-   - Read the running curriculum index & granular mastery table using:
+   - Read the running curriculum index, qualitative mastery table, and quantitative Q-Matrix sheet:
      ```bash
      python3 scripts/docx_tools.py read road_to_B1/index.docx
+     python3 scripts/sheet_tools.py read road_to_B1/qmatrix.xlsx -q
      ```
-     to see the lesson number, previous sub-skill states (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), and active items in `Aandachtspunten & Lastige Gevallen`.
+     to see the lesson number, previous sub-skill states (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), weakest Tier 1 KCs in `qmatrix.xlsx`, and active items in `Aandachtspunten & Lastige Gevallen`.
    - Read `road_to_B1/anki/manifest.json` and `road_to_B1/anki/config.json` to see existing card sets and the target deck.
    - If AnkiConnect is reachable, run:
      ```bash

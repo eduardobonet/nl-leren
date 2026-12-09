@@ -13,15 +13,16 @@ Use this skill to run focused, encouraging, high-retention Dutch practice sessio
 
 ## Preparation
 
-1. Read the running curriculum index, granular sub-skill mastery table, and `Aandachtspunten & Lastige Gevallen`:
+1. Read the running curriculum index, qualitative sub-skill states, `Aandachtspunten & Lastige Gevallen`, and quantitative Q-Matrix sheet:
    ```bash
    python3 scripts/docx_tools.py read road_to_B1/index.docx
+   python3 scripts/sheet_tools.py read road_to_B1/qmatrix.xlsx -q
    ```
 2. If AnkiConnect is available, inspect per-tag mastery and struggling cards:
    ```bash
    python3 scripts/anki_sync.py inspect --by-tag --struggling
    ```
-   Weave 1–2 weak tags or struggling structures naturally into the session (~30% spiral review).
+   Weave 1–2 weak Tier 1 KCs from `road_to_B1/qmatrix.xlsx` or struggling Anki structures naturally into the session (~30% spiral review).
 
 ## Session Modes
 
@@ -43,16 +44,7 @@ Ask or infer which mode Eduardo wants (or default to a balanced interleaved 5–
 - **Live Voice nabespreking**:
   - When Eduardo pastes a mistake summary or transcript from a Gemini Live / ChatGPT Voice session, log persistent patterns in `road_to_B1/index.docx`, update affected sub-skills, and offer to push 3–5 targeted reinforcement Anki cards.
 - **Werkblad nakijken (2-staps nakijkronde)**:
-  - Read his completed Google-Drive-synced `.docx` worksheet via:
-    ```bash
-    python3 scripts/docx_tools.py read road_to_B1/lesXX/oefeningen/<file>.docx
-    ```
-    (The hidden white-text `Antwoordmodel` at the bottom is included for accurate grading. `docx_tools.py` automatically waits for active `.tmp.drivedownload` syncs and prints `[sync] ... mtime=...` on `stderr`—if the file's `mtime` looks stale or answers are still blank right after Eduardo says he edited it in Google Docs, warn him before grading so Drive can finish syncing.)
-  - Inspect any `?` uncertainty marks:
-    - **Unmarked errors** = high-confidence mistakes (highest priority for coaching & Anki).
-    - **`?`-marked correct answers** = lucky guesses (affirm they're right, briefly confirm *waarom*, and keep on spiral review).
-  - **Stap 1 (Hints eerst):** Confirm everything that was already right, then give a concise **hint-only retry list** for missed items (max 5–6 items at a time; point to the slot/signal word without giving away the answer) and ask Eduardo to self-correct first.
-  - **Stap 2 (Afronding):** After his retry (or immediately if he asks for the full key), confirm/show the natural answers + short Dutch *waarom*, perform **per-KC credit assignment** (crediting each KC independently on 1st attempt vs. `Tweede Kans` + `?` flags), update both the qualitative states and the **`Empirisch KC-Scorebord (Q-Matrix)`** table in `road_to_B1/index.docx` (via `--if-unchanged <mtime_ns>`), and offer targeted `Dutch Multi-Context` Anki cards for high-priority conversational gaps.
+  - **Use the dedicated `verify-answers` skill (`.agents/skills/verify-answers/SKILL.md`)** for full worksheet and checkpoint verification! It enforces Google Drive sync/cutoff checks, communication-first triage, and strict **Level 1 anti-spoiler pointer hints** on Round 1 (no spelling/stem/rhyming/word-order giveaways), followed by a clean Round 2 Dutch *waarom* wrap-up and handoff to `sync-qmatrix` (`road_to_B1/qmatrix.xlsx` + `road_to_B1/index.docx`).
 - **Zonder Hulp Checkpoint (held-out verification, every 2–3 lessons)**:
   - Create `road_to_B1/checkpoints/checkpoint_YYYY-MM-DD.docx` (via `scripts/docx_tools.py write`) or run a zero-hint chat + 1-minute voice-note test.
   - Design rules: 8–12 **unseen** interleaved items + 1 short free-writing/speaking task testing sub-skills from **1–3 weeks ago**. **Zero** rule reminders, **zero** word banks, **zero** hints while completing. Include the `?` confidence flag instruction.
@@ -63,16 +55,17 @@ Ask or infer which mode Eduardo wants (or default to a balanced interleaved 5–
 1. **100% Nederlands in alle oefeningen en feedback**:
    - Schrijf alle opdrachten, hints, correcties, uitleg en evaluaties volledig in duidelijk, natuurlijk Nederlands (niveau A2/B1). Gebruik alleen een kort Engels woord als Eduardo daar expliciet om vraagt.
 2. **One prompt or short batch at a time** — keep momentum conversational (1–3 prompts per turn).
-3. **Hints-first, 2-step correction (in het Nederlands)**:
-   - **Poging 1 (Hint, nog niet het antwoord):**
+3. **Calibrated light hints, 2-step correction (in het Nederlands — zie `verify-answers`)**:
+   - **Poging 1 (Level 1 pointer-hint, géén spoilers):**
      - Bevestig kort wat al goed en natuurlijk is.
-     - Wijs aan *waar* het foutje zit of geef één korte beslishint in het Nederlands (bijv. *"Let op `omdat` — waar gaat het werkwoord heen?"* of *"Kijk naar het tijdswoord `gisteren`: welke tijd en welk hulpwerkwoord?"*).
+     - Wijs alleen aan *welk woord/onderdeel* en *welke algemene regelcategorie* aandacht nodig heeft (bijv. *"Let op de bijzin-volgorde na `omdat`"*, *"Check de tijd van `kunnen`"*, *"Kijk naar de volgorde van `me` en `het`"*). Geef op poging 1 **nooit** doelletters, stammen, rijmende onregelmatige werkwoorden of voorgekauwde zinsdelen weg!
      - Vraag Eduardo om de zin zelf nog één keer te verbeteren.
    - **Poging 2 (of als hij om het antwoord vraagt):**
      - Laat de natuurlijke Nederlandse zin duidelijk zien.
      - Geef in 1 korte Nederlandse zin aan *waarom* (koppel terug aan de beslisregel: `SoFTKeTCHuP`, `hebben`/`zijn`, inversie, scheidbaar in hoofdzin/bijzin, enz.).
      - Geef eventueel één korte nieuwe oefenzin met hetzelfde patroon om het direct vast te zetten.
 4. **Track mastery over time**:
-   - At the end of a session, update (or offer in Dutch to update):
-     1. `road_to_B1/index.docx` — sub-skill mastery state (`nieuw` → `met hulp` → `zelfstandig` → `beheerst` na checkpoint), the quantitative **`Empirisch KC-Scorebord (Q-Matrix)`** counts (1st-attempt passes/opportunities, `Tweede Kans` recovery, `?` flags), and `Aandachtspunten & Lastige Gevallen` (prioritizing high-impact conversational KCs over low-priority spelling/`de-het` polish).
-     2. Add 1–3 targeted reinforcement cards to a CSV in `road_to_B1/anki/` and sync via `scripts/anki_sync.py push`.
+   - At the end of a session, run the `sync-qmatrix` skill (or offer in Dutch) to update:
+     1. `road_to_B1/qmatrix.xlsx` — quantitative per-KC counts (`1st Pass`, `Opps`, `TK Fixed`/`Opps`, `? Flags`, `Anki Signal`, and `Audit History`).
+     2. `road_to_B1/index.docx` — qualitative sub-skill mastery state (`nieuw` → `met hulp` → `zelfstandig` → `beheerst` na checkpoint) and `Aandachtspunten & Lastige Gevallen` (prioritizing Tier 1 conversational KCs over low-priority spelling/`de-het` polish).
+     3. Add 1–3 targeted reinforcement cards to a CSV in `road_to_B1/anki/` and sync via `scripts/anki_sync.py push`.

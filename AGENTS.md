@@ -5,8 +5,9 @@ This repository is Eduardo's personal Dutch tutoring companion. It turns weekly 
 ## Project Structure
 
 ### Synced to Google Drive ONLY (gitignored): `road_to_B1/`
-All personal study records and generated content live inside `road_to_B1/` (notes & exercises in **`.docx`** format only — no `.md` files in `road_to_B1/`), organized with **one folder per lesson (`les01/`, `les02/`, ...)**:
-- `road_to_B1/index.docx` — Running curriculum log, granular sub-skill mastery tracker (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), and `Aandachtspunten & Lastige Gevallen` watchlist across all lessons.
+All personal study records and generated content live inside `road_to_B1/` (notes & exercises in **`.docx`**, quantitative Q-Matrix in **`.xlsx`** — no `.md` files in `road_to_B1/`), organized with **one folder per lesson (`les01/`, `les02/`, ...)**:
+- `road_to_B1/index.docx` — Running curriculum log, qualitative sub-skill mastery tracker (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), held-out checkpoints, and `Aandachtspunten & Lastige Gevallen` watchlist across all lessons.
+- `road_to_B1/qmatrix.xlsx` — Google-Sheets-friendly quantitative **Empirical KC Scorecard (Q-Matrix)** with 3 tabs (`Tier 1 - Active KCs` with live `%`/`SUM` formulas, `Tier 2 - B1 Roadmap`, and dated `Audit History`), managed via `scripts/sheet_tools.py`.
 - `road_to_B1/lesXX/` — Everything for Lesson `XX` in one folder:
   - Original weekly lesson PDF from Eduardo's tutor (read-only source record).
   - `overzicht_YYYY-MM-DD.docx` — Structured lesson summary, grammar/vocab overview, and compact **"Hoe kies je?"** decision checklists.
@@ -18,14 +19,17 @@ All personal study records and generated content live inside `road_to_B1/` (note
 
 ### Tracked in Git (reusable tooling & agent configuration)
 - `AGENTS.md`, `README.md`, `research-grounding.md`, `.gitignore`, `.agents/skills/` — Agent rules, evidence-based pedagogical grounding, and reusable tutoring workflows.
-- `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, install/update the rotating-sentence `Dutch Multi-Context` note type (`setup-multicontext`), push/update/tag cards via AnkiConnect, adopt manually imported CSVs, and inspect deck/card review stats.
+- `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, install/update the rotating-sentence `Dutch Multi-Context` note type (`setup-multicontext`), push/update/tag cards via AnkiConnect, adopt manually imported CSVs, trigger AnkiWeb sync (`sync` / `inspect --sync`), and inspect deck/card review stats.
 - `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text, with atomic writes, active Google Drive download waits, and `--if-unchanged <mtime_ns>` conflict checks), read `.docx` documents back (`read <in.docx>`, printing `[sync]` `mtime`/`mtime_ns` to `stderr`), and inspect Drive sync status (`check [path]`).
+- `scripts/sheet_tools.py` — Stdlib-only Python CLI to read/write Google-Sheets-friendly `.xlsx` workbooks (`road_to_B1/qmatrix.xlsx`) with live formulas, frozen headers, auto-filter, active Google Drive download waits, atomic writes, and `--if-unchanged <mtime_ns>` conflict checks (`read`, `write`, `check`).
 - `scripts/dutch_tts.py` — Spoken Dutch TTS CLI using neural `edge-tts` (`nl-NL-FennaNeural` / `nl-NL-MaartenNeural`) with automatic offline fallback to macOS `Xander` (`nl_NL`).
 
 ## Core Workflows & Skills
 
 - **New weekly lesson PDF**: Use the `process-lesson` skill (`.agents/skills/process-lesson/SKILL.md`).
-- **Interactive practice / speaking / grammar drills / worksheet review**: Use the `dutch-practice` skill (`.agents/skills/dutch-practice/SKILL.md`).
+- **Verify / grade completed `.docx` worksheets or checkpoints**: Use the `verify-answers` skill (`.agents/skills/verify-answers/SKILL.md`).
+- **Interactive practice / speaking / grammar drills / voice coaching**: Use the `dutch-practice` skill (`.agents/skills/dutch-practice/SKILL.md`).
+- **End-of-session Anki sync & Q-Matrix update**: Use the `sync-qmatrix` skill (`.agents/skills/sync-qmatrix/SKILL.md`).
 
 ## Anki Conventions
 
@@ -69,9 +73,9 @@ All personal study records and generated content live inside `road_to_B1/` (note
   - Conduct **all worksheet reviews, corrections, interactive drills, voice-note feedback, and live-voice debriefs** completely in clear, encouraging Dutch.
   - Meta/tracking documents like `road_to_B1/index.docx` (curriculum log, KC scorecard, roadmap, and notes) may be written in English whenever it makes them clearer and faster to scan, keeping Dutch target examples in Dutch.
   - Explain *waarom* simply in Dutch (bijv. *inversie / werkwoord op plaats 2*, *SoFTKeTCHuP*, *hebben of zijn*, *scheidbare werkwoorden*, *bijzin -> werkwoorden aan het einde*).
-- **Hints-first, 2-step correction**:
+- **Calibrated light hints, 2-step correction (anti-spoiler)**:
   - Never jump straight to the corrected sentence on a first mistake during chat drills, voice coaching, or worksheet reviews.
-  - First affirm what worked, point to *where* the issue is, give a concise Dutch rule/decision hint, and invite Eduardo to **self-correct**.
+  - Follow the `verify-answers` skill's **Level 1 pointer-hint rules**: affirm what worked, point ONLY to *which word/slot* and *which general rule category* to re-check—**never** give away target stems/letters (`schaam`, `haast`, `eë`), rhyming irregular pairs (`dragen → droeg`), or pre-assembled word order fragments on Round 1.
   - Reveal the full natural Dutch correction + brief *waarom* explanation only after a second attempt (or if Eduardo explicitly asks for the answer).
 - **Worked → Faded → Interleaved practice**:
   - New grammar worksheets progress from 1–2 worked examples (showing explicit decision steps) → 2–3 faded examples → unlabeled interleaved production with **~30% spiral review** of earlier lessons and weak watchlist/Anki patterns (no rule headers or tense labels in the mixed section).
@@ -80,7 +84,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
   - Invite Eduardo to add `?` after answers he was unsure about on worksheets and checkpoints.
   - Prioritize **unmarked errors** (high-confidence mistakes / fossilization risks) and **`?`-marked correct answers** (lucky guesses) for Anki cards and next-week spiral review.
 - **Granular mastery, communication-first prioritization & held-out verification**:
-  - Track decision-level sub-skills in `road_to_B1/index.docx` using 4 states (`nieuw` → `met hulp` → `zelfstandig` → `beheerst`) **and** maintain the quantitative **`Empirisch KC-Scorebord (Q-Matrix)`** table in `road_to_B1/index.docx` (updating per-KC 1st-attempt passes/opportunities, `Tweede Kans` recovery, `?` flags, and Anki signals after every graded worksheet or checkpoint).
+  - Track qualitative sub-skill states in `road_to_B1/index.docx` (`nieuw` → `met hulp` → `zelfstandig` → `beheerst`) **and** maintain the quantitative **Empirical KC Scorecard (Q-Matrix)** in `road_to_B1/qmatrix.xlsx` (via `scripts/sheet_tools.py` & `sync-qmatrix`, updating per-KC 1st-attempt passes/opportunities, `Tweede Kans` recovery, `?` flags, Anki signals, and `Audit History`).
   - **Prioritize conversational fluency over polish:** Not every KC carries equal weight. Focus drills, Anki cards, and `beheerst` gates on high-impact conversational KCs (verb placement/V2, *bijzin* & separable verbs, irregular verbs & tenses including imperfectum SoFTKeTCHuP, `hebben`/`zijn`, reflexives + fixed prepositions, active spoken vocab). Treat minor spelling typos and `de`/`het` gender slips as **low-priority polish**—note them lightly when helpful, never let them block mastery or dominate practice.
   - Only promote a sub-skill to `beheerst` after Eduardo passes a delayed, zero-hint **Zonder Hulp Checkpoint** (`road_to_B1/checkpoints/`).
   - Check `python3 scripts/anki_sync.py inspect --by-tag --struggling` when AnkiConnect is reachable to let real review telemetry guide spiral review.

@@ -1130,8 +1130,19 @@ def summarize_tag_mastery(
     return rows
 
 
+def cmd_sync(_args: argparse.Namespace) -> int:
+    print("Triggering AnkiWeb sync...")
+    anki_invoke("sync")
+    print("AnkiWeb sync complete.")
+    return 0
+
+
 def cmd_inspect(args: argparse.Namespace) -> int:
     cfg = load_config()
+    if getattr(args, "sync", False):
+        print("Triggering AnkiWeb sync...")
+        anki_invoke("sync")
+        print("AnkiWeb sync complete.\n")
     deck = args.deck or cfg["deck"]
     query = f'deck:"{deck}"'
     if args.tag:
@@ -1205,6 +1216,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_stat = sub.add_parser("status", help="Check AnkiConnect status and local CSV manifest.")
     p_stat.set_defaults(func=cmd_status)
 
+    p_sync = sub.add_parser("sync", help="Trigger an AnkiWeb sync via AnkiConnect.")
+    p_sync.set_defaults(func=cmd_sync)
+
     p_adopt = sub.add_parser("adopt", help="Link already-imported CSV cards to Anki note IDs.")
     p_adopt.add_argument("files", nargs="+", help="CSV file(s) to adopt")
     p_adopt.set_defaults(func=cmd_adopt)
@@ -1235,6 +1249,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_push.set_defaults(func=cmd_push)
 
     p_insp = sub.add_parser("inspect", help="Inspect Anki deck tag counts, tag mastery, and struggling cards.")
+    p_insp.add_argument("--sync", action="store_true", help="Sync with AnkiWeb before inspecting")
     p_insp.add_argument("--deck", help="Deck name (default from config.json)")
     p_insp.add_argument("--tag", help="Filter by tag")
     p_insp.add_argument(

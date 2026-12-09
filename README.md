@@ -7,7 +7,8 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 ```text
 .
 ├── road_to_B1/                      # Synced with Google Drive ONLY (gitignored)
-│   ├── index.docx                   # Running curriculum tracker, progress & watchlist
+│   ├── index.docx                   # Running curriculum log, qualitative sub-skill mastery & watchlist
+│   ├── qmatrix.xlsx                 # Quantitative Empirical KC Scorecard (Tier 1, Tier 2 Roadmap, Audit History)
 │   ├── les01/                       # One folder per lesson (PDF + overview + exercises)
 │   │   ├── Les_1-_Eduardo_-_...pdf  # Original weekly lesson PDF from tutor
 │   │   ├── overzicht_YYYY-MM-DD.docx
@@ -16,11 +17,11 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 │   │       └── oefening_*.docx
 │   ├── checkpoints/                 # Delayed zero-hint "Zonder Hulp" mastery checkpoints
 │   ├── audio/                       # inbox/ (your voice memos) & tutor/ (spoken Dutch clips)
-│   └── anki/                        # Anki Cloze CSV decks, config.json, and manifest.json
-├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, dutch_tts.py)
+│   └── anki/                        # Anki Multi-Context & Cloze CSV decks, config.json, and manifest.json
+├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, sheet_tools.py, dutch_tts.py)
 ├── AGENTS.md                        # Always-on tutoring & Anki conventions for the AI agent
 ├── research-grounding.md            # Learning-science claims & design rules behind this setup
-└── .agents/skills/                  # Reusable workflows (process-lesson, dutch-practice)
+└── .agents/skills/                  # Reusable workflows (process-lesson, dutch-practice, verify-answers, sync-qmatrix)
 ```
 
 ## Google Drive Setup
@@ -47,7 +48,8 @@ To let `scripts/anki_sync.py` push, update, tag, and inspect cards directly in A
    - Creates `road_to_B1/lesXX/overzicht_YYYY-MM-DD.docx` and updates `road_to_B1/index.docx`.
    - Creates editable 100%-Dutch worksheets `road_to_B1/lesXX/oefeningen/oefening_<onderwerp>.docx` (with `Antwoordmodel` hidden in white text) and `road_to_B1/lesXX/live_voice_prompt.docx`.
    - Creates a validated Cloze CSV in `road_to_B1/anki/lesXX_<topic>.csv` and pushes new cards to Anki via `scripts/anki_sync.py push`.
-3. Complete worksheets directly in Google Docs (`road_to_B1/lesXX/oefeningen/`), practice live speaking using `live_voice_prompt.docx`, or drop voice memos in `road_to_B1/audio/inbox/` for pronunciation & grammar coaching.
+3. Complete worksheets directly in Google Docs (`road_to_B1/lesXX/oefeningen/`), verify answers with calibrated light hints (`verify-answers` skill), practice live speaking using `live_voice_prompt.docx`, or drop voice memos in `road_to_B1/audio/inbox/` for pronunciation & grammar coaching.
+4. At the end of a study session, run the `sync-qmatrix` skill to sync AnkiWeb telemetry and update `road_to_B1/qmatrix.xlsx` (Tier 1 active KCs, Tier 2 B1 roadmap, and dated Audit History) plus `road_to_B1/index.docx`.
 
 ## CLI Reference
 
@@ -67,6 +69,19 @@ python3 scripts/docx_tools.py read road_to_B1/les01/oefeningen/oefening_perfectu
 python3 scripts/docx_tools.py check road_to_B1
 ```
 
+### Q-Matrix Spreadsheet (`scripts/sheet_tools.py`)
+```bash
+# Read road_to_B1/qmatrix.xlsx as Markdown tables or structured --json (prints [sync] mtime/mtime_ns on stderr)
+python3 scripts/sheet_tools.py read road_to_B1/qmatrix.xlsx
+python3 scripts/sheet_tools.py read road_to_B1/qmatrix.xlsx --json
+
+# Conflict-safe atomic write from JSON spec (waits for active Google Drive downloads)
+python3 scripts/sheet_tools.py write road_to_B1/qmatrix.xlsx --if-unchanged <mtime_ns> --input qmatrix_spec.json
+
+# Check Google Drive staging folder and .xlsx sync timestamps
+python3 scripts/sheet_tools.py check road_to_B1
+```
+
 ### Voice & Conversation Practice (`scripts/dutch_tts.py`)
 ```bash
 # Generate spoken Dutch audio (neural edge-tts Fenna/Maarten + offline macOS Xander fallback)
@@ -82,6 +97,7 @@ python3 scripts/anki_sync.py setup-multicontext      # install/update rotating-s
 python3 scripts/anki_sync.py push road_to_B1/anki/pilot_multicontext.csv --dry-run
 python3 scripts/anki_sync.py push road_to_B1/anki/pilot_multicontext.csv
 python3 scripts/anki_sync.py adopt road_to_B1/anki/dutch_week1_anki_cloze-v2.csv
+python3 scripts/anki_sync.py sync
 python3 scripts/anki_sync.py inspect --struggling
-python3 scripts/anki_sync.py inspect --by-tag --struggling
+python3 scripts/anki_sync.py inspect --sync --by-tag --struggling
 ```
