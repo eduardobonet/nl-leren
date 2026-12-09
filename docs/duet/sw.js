@@ -1,4 +1,4 @@
-const CACHE = "dutch-duet-v2";
+const CACHE = "dutch-duet-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {

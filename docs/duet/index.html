@@ -254,9 +254,16 @@
             <input id="eyesfree-toggle" type="checkbox" checked style="width:20px;height:20px;" />
           </div>
           <div class="toggle-row">
-            <label for="pace-range">Pause pace: <strong id="pace-label">1.0&times;</strong></label>
-            <input id="pace-range" type="range" min="0.8" max="1.6" step="0.1" value="1.0" style="width:140px;" />
+            <label for="pace-range">Pause pace: <strong id="pace-label">1.2&times;</strong></label>
+            <input id="pace-range" type="range" min="0.8" max="2.0" step="0.1" value="1.2" style="width:140px;" />
           </div>
+          <div class="toggle-row">
+            <label for="manual-toggle">Self-paced (wait for Next / tap)</label>
+            <input id="manual-toggle" type="checkbox" style="width:20px;height:20px;" />
+          </div>
+        </div>
+        <div class="sub" style="margin-top: 8px; line-height: 1.4;">
+          Earbuds / Lock-screen controls: <strong>Play/Pause</strong> = pause timer &middot; <strong>Next</strong> = advance beat &middot; <strong>Prev</strong> = repeat / go back
         </div>
 
         <div style="margin-top: 14px;">
@@ -294,10 +301,13 @@
 
       <div class="grid-2" style="margin-top: 14px;">
         <button id="pause-btn" class="btn">Pause</button>
-        <button id="flag-btn" class="btn btn-amber">Mark ? (Unsure)</button>
+        <button id="next-beat-btn" class="btn btn-green">Next Beat &rarr;</button>
       </div>
       <div class="grid-2" style="margin-top: 10px;">
-        <button id="skip-btn" class="btn">Skip Item</button>
+        <button id="prev-btn" class="btn">&larr; Repeat / Prev</button>
+        <button id="flag-btn" class="btn btn-amber">Mark ? (Unsure)</button>
+      </div>
+      <div style="margin-top: 10px;">
         <button id="stop-btn" class="btn btn-red">Finish &amp; Save</button>
       </div>
     </section>
@@ -367,6 +377,7 @@
     var recToggle = document.getElementById("rec-toggle");
     var autouploadToggle = document.getElementById("autoupload-toggle");
     var eyesfreeToggle = document.getElementById("eyesfree-toggle");
+    var manualToggle = document.getElementById("manual-toggle");
     var paceRange = document.getElementById("pace-range");
     var paceLabel = document.getElementById("pace-label");
     var startBtn = document.getElementById("start-btn");
@@ -388,8 +399,9 @@
     var micMeter = document.getElementById("mic-meter");
 
     var pauseBtn = document.getElementById("pause-btn");
+    var nextBeatBtn = document.getElementById("next-beat-btn");
+    var prevBtn = document.getElementById("prev-btn");
     var flagBtn = document.getElementById("flag-btn");
-    var skipBtn = document.getElementById("skip-btn");
     var stopBtn = document.getElementById("stop-btn");
 
     var doneMeta = document.getElementById("done-meta");
@@ -431,11 +443,15 @@
 
     var running = false;
     var paused = false;
-    var skipRequested = false;
+    var beatAdvanceRequested = false;
+    var jumpDelta = 0; // -1 = prev item, 0 = none, 999 = repeat current item
+    var itemStartedAtMs = 0;
     var stopRequested = false;
     var activeSource = null;
     var sessionStartMs = 0;
     var sessionLog = null;
+    var anchorAudio = null;
+    var anchorUrl = "";
 
     // Support passing ?client_id=... once in URL to auto-save on phone
     var urlParams = new URLSearchParams(location.search);
@@ -737,10 +753,109 @@
       });
     }
 
+    function createSilentWavUrl() {
+      var sampleRate = 8000;
+      var numSamples = sampleRate; // 1 second of near-silence
+      var buf = new ArrayBuffer(44 + numSamples * 2);
+      var view = new DataView(buf);
+      function writeStr(off, s) { for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); }
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, numSamples * 2, true);
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+
+    function setPausedState(nextPaused) {
+      if (!running) return;
+      paused = !!nextPaused;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      if (anchorAudio) {
+        if (paused) anchorAudio.pause();
+        else anchorAudio.play().catch(function() {});
+      }
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = paused ? "paused" : "playing";
+      }
+      if (recorder) {
+        try {
+          if (paused && recorder.state === "recording") recorder.pause();
+          else if (!paused && recorder.state === "paused") recorder.resume();
+        } catch (_) {}
+      }
+    }
+
+    function triggerNextBeat() {
+      if (!running) return;
+      if (paused) setPausedState(false);
+      beatAdvanceRequested = true;
+      if (activeSource) { try { activeSource.stop(); } catch (_) {} }
+    }
+
+    function triggerPrevOrRepeat() {
+      if (!running) return;
+      if (paused) setPausedState(false);
+      var elapsedInItem = performance.now() - itemStartedAtMs;
+      jumpDelta = elapsedInItem < 2800 ? -1 : 999; // <2.8s -> previous item, else repeat current item
+      beatAdvanceRequested = true;
+      if (activeSource) { try { activeSource.stop(); } catch (_) {} }
+    }
+
+    function startMediaSessionAnchor() {
+      if (!anchorUrl) anchorUrl = createSilentWavUrl();
+      if (!anchorAudio) {
+        anchorAudio = new Audio(anchorUrl);
+        anchorAudio.loop = true;
+        anchorAudio.volume = 0.01;
+      }
+      anchorAudio.play().catch(function() {});
+
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "playing";
+        try {
+          navigator.mediaSession.setActionHandler("play", function() { setPausedState(false); });
+          navigator.mediaSession.setActionHandler("pause", function() { setPausedState(true); });
+          navigator.mediaSession.setActionHandler("nexttrack", triggerNextBeat);
+          navigator.mediaSession.setActionHandler("previoustrack", triggerPrevOrRepeat);
+          navigator.mediaSession.setActionHandler("seekforward", triggerNextBeat);
+          navigator.mediaSession.setActionHandler("seekbackward", triggerPrevOrRepeat);
+        } catch (_) {}
+      }
+    }
+
+    function updateMediaSessionMetadata(itemNum, total, phaseLabel) {
+      if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: "Item " + itemNum + "/" + total + " \u2014 " + phaseLabel,
+          artist: "Dutch Duet",
+          album: (bundle && bundle.title) || "Spoken Drill"
+        });
+      } catch (_) {}
+    }
+
+    function stopMediaSessionAnchor() {
+      if (anchorAudio) {
+        try { anchorAudio.pause(); anchorAudio.currentTime = 0; } catch (_) {}
+      }
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = "none";
+      }
+    }
+
     async function playB64Clip(b64) {
       var buf = await audioCtx.decodeAudioData(b64ToArrayBuffer(b64));
       return new Promise(function(resolve) {
-        if (stopRequested || skipRequested) { resolve(); return; }
+        if (stopRequested || beatAdvanceRequested || jumpDelta !== 0) { resolve(); return; }
         var src = audioCtx.createBufferSource();
         src.buffer = buf;
         var outGain = audioCtx.createGain();
@@ -761,18 +876,30 @@
 
     function waitWithProgress(seconds) {
       return new Promise(function(resolve) {
+        var isManual = manualToggle.checked;
         var elapsed = 0;
         var lastTs = performance.now();
         function tick(now) {
-          if (stopRequested || skipRequested) { phaseBar.style.width = "100%"; resolve(); return; }
+          if (stopRequested || beatAdvanceRequested || jumpDelta !== 0) {
+            phaseBar.style.width = "100%";
+            resolve();
+            return;
+          }
           var dt = (now - lastTs) / 1000;
           lastTs = now;
           if (!paused) {
             elapsed += dt;
-            var pct = Math.min(100, (elapsed / seconds) * 100);
-            phaseBar.style.width = pct.toFixed(1) + "%";
-            timerText.textContent = Math.max(0, seconds - elapsed).toFixed(1) + "s";
-            if (elapsed >= seconds) { resolve(); return; }
+            if (isManual) {
+              phaseBar.style.width = "100%";
+              timerText.textContent = "Self-paced (" + elapsed.toFixed(0) + "s) \u2014 tap Next";
+            } else {
+              var pct = Math.min(100, (elapsed / seconds) * 100);
+              phaseBar.style.width = pct.toFixed(1) + "%";
+              timerText.textContent = Math.max(0, seconds - elapsed).toFixed(1) + "s";
+              if (elapsed >= seconds) { resolve(); return; }
+            }
+          } else {
+            timerText.textContent = "Paused";
           }
           requestAnimationFrame(tick);
         }
@@ -903,7 +1030,8 @@
       running = true;
       paused = false;
       stopRequested = false;
-      skipRequested = false;
+      beatAdvanceRequested = false;
+      jumpDelta = 0;
       sessionStartMs = performance.now();
       sessionLog = {
         drill_id: bundle.id,
@@ -911,6 +1039,7 @@
         recorded: wantRec,
         started_at: new Date().toISOString(),
         pace_multiplier: parseFloat(paceRange.value),
+        self_paced: manualToggle.checked,
         flagged_unsure_ids: [],
         items: []
       };
@@ -921,13 +1050,16 @@
       pauseBtn.textContent = "Pause";
       flagBtn.textContent = "Mark ? (Unsure)";
 
+      startMediaSessionAnchor();
       await acquireWakeLock();
       if (analyser) startMicMeter();
 
       var pace = parseFloat(paceRange.value);
-      for (var i = 0; i < bundle.items.length; i++) {
-        if (stopRequested) break;
-        skipRequested = false;
+      var i = 0;
+      while (i < bundle.items.length && !stopRequested) {
+        beatAdvanceRequested = false;
+        jumpDelta = 0;
+        itemStartedAtMs = performance.now();
         var item = bundle.items[i];
         var itemRecord = { id: item.id, en: item.en, nl: item.nl, kcs: item.kcs, unsure: false, t_start: nowRelSec() };
         sessionLog.items.push(itemRecord);
@@ -945,36 +1077,67 @@
           noteDisplay.classList.remove("hidden");
         }
 
+        // Beat 1: EN prompt
         await waitWhilePaused();
         if (stopRequested) break;
         setPhase("1. Listen EN", "pill-en", "#3b82f6");
+        updateMediaSessionMetadata(i + 1, bundle.items.length, "Listen EN");
+        beatAdvanceRequested = false;
         await playB64Clip(item.en_audio_b64);
-        if (stopRequested || skipRequested) continue;
+        if (stopRequested) break;
+        if (jumpDelta !== 0) {
+          i = jumpDelta === 999 ? i : Math.max(0, i + jumpDelta);
+          continue;
+        }
 
+        // Beat 2: Your Turn (NL)
         await waitWhilePaused();
         if (stopRequested) break;
         setPhase("2. Your Turn (NL)", "pill-try", "#22c55e");
+        updateMediaSessionMetadata(i + 1, bundle.items.length, "Your Turn (NL)");
+        beatAdvanceRequested = false;
         await playChime(660, 0.14);
         itemRecord.t_attempt_start = nowRelSec();
         await waitWithProgress((item.attempt_s || 6.0) * pace);
         itemRecord.t_attempt_end = nowRelSec();
-        if (stopRequested || skipRequested) continue;
+        if (stopRequested) break;
+        if (jumpDelta !== 0) {
+          i = jumpDelta === 999 ? i : Math.max(0, i + jumpDelta);
+          continue;
+        }
 
+        // Beat 3: Native NL model
         await waitWhilePaused();
         if (stopRequested) break;
         nlDisplay.classList.remove("hidden");
         if (item.note) noteDisplay.classList.remove("hidden");
         setPhase("3. Native NL", "pill-nl", "#a855f7");
+        updateMediaSessionMetadata(i + 1, bundle.items.length, "Native NL");
+        beatAdvanceRequested = false;
         await playB64Clip(item.nl_audio_b64);
-        if (stopRequested || skipRequested) continue;
+        if (stopRequested) break;
+        if (jumpDelta !== 0) {
+          i = jumpDelta === 999 ? i : Math.max(0, i + jumpDelta);
+          continue;
+        }
 
+        // Beat 4: Shadow (NL)
         await waitWhilePaused();
         if (stopRequested) break;
         setPhase("4. Shadow (NL)", "pill-shadow", "#f59e0b");
+        updateMediaSessionMetadata(i + 1, bundle.items.length, "Shadow (NL)");
+        beatAdvanceRequested = false;
         await playChime(520, 0.11);
         itemRecord.t_shadow_start = nowRelSec();
         await waitWithProgress((item.shadow_s || 4.0) * pace);
         itemRecord.t_shadow_end = nowRelSec();
+        if (stopRequested) break;
+        if (jumpDelta !== 0) {
+          i = jumpDelta === 999 ? i : Math.max(0, i + jumpDelta);
+          continue;
+        }
+
+        i += 1;
       }
 
       await finishSession();
@@ -982,6 +1145,7 @@
 
     async function finishSession() {
       running = false;
+      stopMediaSessionAnchor();
       if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
       if (activeSource) { try { activeSource.stop(); } catch (_) {} activeSource = null; }
       releaseWakeLock();
@@ -1078,15 +1242,11 @@
     startBtn.addEventListener("click", startSession);
 
     pauseBtn.addEventListener("click", function() {
-      paused = !paused;
-      pauseBtn.textContent = paused ? "Resume" : "Pause";
-      if (recorder) {
-        try {
-          if (paused && recorder.state === "recording") recorder.pause();
-          else if (!paused && recorder.state === "paused") recorder.resume();
-        } catch (_) {}
-      }
+      setPausedState(!paused);
     });
+
+    nextBeatBtn.addEventListener("click", triggerNextBeat);
+    prevBtn.addEventListener("click", triggerPrevOrRepeat);
 
     flagBtn.addEventListener("click", function() {
       if (!sessionLog || !sessionLog.items.length) return;
@@ -1101,14 +1261,10 @@
       }
     });
 
-    skipBtn.addEventListener("click", function() {
-      skipRequested = true;
-      if (activeSource) { try { activeSource.stop(); } catch (_) {} }
-    });
-
     stopBtn.addEventListener("click", function() {
       stopRequested = true;
       paused = false;
+      beatAdvanceRequested = true;
       if (activeSource) { try { activeSource.stop(); } catch (_) {} }
     });
 
