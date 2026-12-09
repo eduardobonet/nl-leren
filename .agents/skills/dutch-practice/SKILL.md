@@ -37,9 +37,10 @@ Ask or infer which mode Eduardo wants (or default to a balanced interleaved 5–
   - Compare both his choice and his reasoning against the native/tutor rationale, pulling especially from `Aandachtspunten & Lastige Gevallen`.
 - **Mini-gesprek**:
   - Short realistic Dutch chat about his weekend, work, family, or daily plans, nudging him to use target structures and recent vocabulary.
-- **Spraakbericht & uitspraakcoaching (Voice notes)**:
-  - When Eduardo drops an audio recording in `road_to_B1/audio/inbox/` (or shares a path), listen directly using `read_file`.
-  - Give focused feedback on **pronunciation** (vowel length, `g`/`ch`, `ui`/`eu`/`ij`, word stress, natural rhythm) AND **grammar/word order** (using the 2-step hint approach for grammar slips when interactive).
+- **Spraakbericht, Duet-opname & uitspraakcoaching (Voice notes & Spoken Duet)**:
+  - When Eduardo drops an audio recording or mixed **Duet `.webm` session** in `road_to_B1/audio/inbox/` (or shares a path), listen directly using `read_file`.
+  - For **Duet sessions** (generated via `scripts/duet_drill.py`), grade each item's **1st spoken Dutch attempt** separately from his shadow repeat, perform **per-KC Spoken credit assignment** (comparing against Written mastery in `road_to_B1/qmatrix.xlsx`), and log results via `sync-qmatrix` with `Modality = Spoken`.
+  - Give focused Dutch feedback on **pronunciation** (vowel length `KC_PRON_VOWELS`, `g`/`ch`, `ui`/`eu`/`ij`, word stress, natural rhythm) AND **grammar/word order** (using calibrated Level 1 light hints when interactive).
   - Generate a natural spoken Dutch reply or shadowing clip using `python3 scripts/dutch_tts.py "<Dutch reply>" --play` (saved to `road_to_B1/audio/tutor/` using neural `nl-NL-FennaNeural` / `Maarten`, falling back to macOS `Xander`).
 - **Live Voice nabespreking**:
   - When Eduardo pastes a mistake summary or transcript from a Gemini Live / ChatGPT Voice session, log persistent patterns in `road_to_B1/index.docx`, update affected sub-skills, and offer to push 3–5 targeted reinforcement Anki cards.

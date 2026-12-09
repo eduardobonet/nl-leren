@@ -14,7 +14,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
   - `live_voice_prompt.docx` — Weekly Dutch live voice conversation brief for Gemini Live / ChatGPT Voice.
   - `oefeningen/oefening_<onderwerp>.docx` — Practice worksheets in an `oefeningen/` subfolder (100% Dutch, worked → faded → interleaved progression, with hidden white-text `Antwoordmodel` for agent grading).
 - `road_to_B1/checkpoints/` — Periodic held-out **"Zonder Hulp" checkpoints** (`checkpoint_YYYY-MM-DD.docx`, zero hints/rule reminders) used to verify delayed unassisted mastery before marking sub-skills `beheerst`.
-- `road_to_B1/audio/` — Voice note practice: `inbox/` for Eduardo's Dutch recordings (`.m4a`/`.mp3`/`.wav`, listened to via `read_file`) and `tutor/` for spoken Dutch audio replies & shadowing clips generated via `scripts/dutch_tts.py`.
+- `road_to_B1/audio/` — Voice note & hands-free Duet practice: `drills/` for generated `.duet.json` / `_listen_only.m4a` spoken KC drills (`scripts/duet_drill.py`), `inbox/` for Eduardo's Dutch recordings & mixed Duet `.webm` sessions (listened to via `read_file` for Spoken Q-Matrix scoring), and `tutor/` for spoken Dutch audio replies & shadowing clips (`scripts/dutch_tts.py`).
 - `road_to_B1/anki/` — Anki Cloze CSV files (source of truth), `config.json` (deck & AnkiConnect settings), and `manifest.json` (tracks synced CSVs and Anki note IDs to prevent duplicates).
 
 ### Tracked in Git (reusable tooling & agent configuration)
@@ -23,6 +23,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
 - `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text, with atomic writes, active Google Drive download waits, and `--if-unchanged <mtime_ns>` conflict checks), read `.docx` documents back (`read <in.docx>`, printing `[sync]` `mtime`/`mtime_ns` to `stderr`), and inspect Drive sync status (`check [path]`).
 - `scripts/sheet_tools.py` — Stdlib-only Python CLI to read/write Google-Sheets-friendly `.xlsx` workbooks (`road_to_B1/qmatrix.xlsx`) with live formulas, frozen headers, auto-filter, active Google Drive download waits, atomic writes, and `--if-unchanged <mtime_ns>` conflict checks (`read`, `write`, `check`).
 - `scripts/dutch_tts.py` — Spoken Dutch TTS CLI using neural `edge-tts` (`nl-NL-FennaNeural` / `nl-NL-MaartenNeural`) with automatic offline fallback to macOS `Xander` (`nl_NL`).
+- `scripts/duet_drill.py` & `docs/duet/` — Hands-free 4-beat English → Dutch Duet drill generator (`EN prompt → your NL try → native NL → your NL shadow`) + offline-capable mobile Chrome PWA recorder (`docs/duet/index.html`) that mixes prompts and mic audio into one `.webm` for Spoken Q-Matrix auditing.
 
 ## Core Workflows & Skills
 

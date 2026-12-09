@@ -16,9 +16,10 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 │   │   └── oefeningen/              # Editable worksheets (hidden white Antwoordmodel)
 │   │       └── oefening_*.docx
 │   ├── checkpoints/                 # Delayed zero-hint "Zonder Hulp" mastery checkpoints
-│   ├── audio/                       # inbox/ (your voice memos) & tutor/ (spoken Dutch clips)
+│   ├── audio/                       # drills/ (.duet.json), inbox/ (voice/Duet recordings) & tutor/ (TTS replies)
 │   └── anki/                        # Anki Multi-Context & Cloze CSV decks, config.json, and manifest.json
-├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, sheet_tools.py, dutch_tts.py)
+├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, sheet_tools.py, dutch_tts.py, duet_drill.py)
+├── docs/duet/                       # Offline-capable Android Chrome Duet Recorder PWA (GitHub Pages ready)
 ├── AGENTS.md                        # Always-on tutoring & Anki conventions for the AI agent
 ├── research-grounding.md            # Learning-science claims & design rules behind this setup
 └── .agents/skills/                  # Reusable workflows (process-lesson, dutch-practice, verify-answers, sync-qmatrix)
@@ -87,6 +88,10 @@ python3 scripts/sheet_tools.py check road_to_B1
 # Generate spoken Dutch audio (neural edge-tts Fenna/Maarten + offline macOS Xander fallback)
 python3 scripts/dutch_tts.py "Hoi Eduardo! Wat heb je dit weekend gedaan?" --play
 python3 scripts/dutch_tts.py "Ik ben gisteren naar de winkel gefietst." --voice maarten --rate +0%
+
+# Build a hands-free 4-beat Duet drill (.duet.json + listen-only .m4a) for Android Chrome Duet Recorder
+python3 scripts/duet_drill.py build drill_spec.json
+python3 scripts/duet_drill.py serve   # test docs/duet/ locally on http://127.0.0.1:8787/
 ```
 
 ### Anki Sync (`scripts/anki_sync.py`)

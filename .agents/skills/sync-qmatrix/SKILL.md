@@ -50,15 +50,15 @@ Use this workflow at the end of a study session (after Anki reviews and/or works
 4. **Update `road_to_B1/qmatrix.xlsx` with conflict-safe write**
    - Build the updated JSON workbook spec (in scratch) with today's date (`YYYY-MM-DD`):
      - **Tab 1 (`Tier 1 - Active KCs`):**
-       - Update every affected KC row (`1st Pass`, `Opps`, `Recent / CP1`, `TK Fixed`, `TK Opps`, `TK Notes`, `? Flags`, `Anki Signal`, `Last Updated = YYYY-MM-DD`).
+       - Update every affected KC row (`1st Pass`, `Opps`, `Recent / CP1`, `TK Fixed`, `TK Opps`, `TK Notes`, `? Flags`, `Spoken (1st-Pass)`, `Anki Signal`, `Last Updated = YYYY-MM-DD`).
        - Keep Tier 1 `High` rows sorted weakest-first (ascending `1st Pass %`), keeping `KC_VOCAB_DEHET` (`Low (polish)`) at the bottom before the two `TOTAL` summary rows (`TOTAL (Tier 1 High)` and `TOTAL (All KCs)`).
        - Preserve live Excel/Google Sheets formulas (`IF(E{r}>0,D{r}/E{r},"")`, `IF(I{r}>0,H{r}/I{r},"")`, and `SUM(...)` on both total rows) AND update their cached `"v"` values so plain readers match Google Sheets immediately.
      - **Tab 2 (`KC Trend (Matrix)` — wide `KC × Date` chart-ready view):**
-       - Append a new date column (e.g., `YYYY-MM-DD` or `YYYY-MM-DD (HH:MM)` if multiple syncs occur on the same day) referencing the new rows in `KC History (By Date)` via live formula `'KC History (By Date)'!J{row}` (with cached `"v"`), and update the final `Delta (Latest - Prev)` formula column to compare the latest two date columns!
+       - Append a new date column (e.g., `YYYY-MM-DD` or `YYYY-MM-DD (Spoken)`) referencing the new rows in `KC History (By Date)` via live formula `'KC History (By Date)'!K{row}` (with cached `"v"`), and update the final `Delta (Latest - Prev)` formula column to compare the latest two date columns!
      - **Tab 3 (`KC History (By Date)` — tidy per-date × per-KC time-series log):**
-       - Append one dated row per active KC (`Date`, `Timestamp`, `KC Code`, `Priority`, `Batch Pass`, `Batch Opps`, `Batch %`, `Cum Pass`, `Cum Opps`, `Cum %`, `Cum TK Fix`, `Cum TK Opps`, `Cum TK %`, `? Flags`, `Anki Signal`, `Source / Batch`) with live `%` formulas so every KC can be filtered, pivoted, or plotted over time!
+       - Append one dated row per active KC (`Date`, `Timestamp`, `KC Code`, `Priority`, `Modality` [`Written` or `Spoken`], `Batch Pass`, `Batch Opps`, `Batch %`, `Cum Pass`, `Cum Opps`, `Cum %`, `Cum TK Fix`, `Cum TK Opps`, `Cum TK %`, `? Flags`, `Anki Signal`, `Source / Batch`) with live `%` formulas so Written and Spoken KC mastery can be filtered, pivoted, or plotted separately over time!
      - **Tab 4 (`Tier 2 - B1 Roadmap`):** Preserve planned B1 KCs (promote a row to Tab 1 only when actively introduced in lessons).
-     - **Tab 5 (`Audit History`):** Append a new dated session-level snapshot row (`Timestamp = YYYY-MM-DD HH:MM`, `Batch / Scope Audited`, `Total Opps`, `Tier 1 High 1st %`, `All KCs 1st %`, `? Flags`, `AnkiWeb Synced`, `Top Bottleneck`, `Key Highlights`).
+     - **Tab 5 (`Audit History`):** Append a new dated session-level snapshot row (`Timestamp = YYYY-MM-DD HH:MM`, `Batch / Scope Audited`, `Modality`, `Total Opps`, `Tier 1 High 1st %`, `All KCs 1st %`, `? Flags`, `AnkiWeb Synced`, `Top Bottleneck`, `Key Highlights`).
    - Write atomically with conflict protection using the `qmatrix.xlsx` `mtime_ns` captured in Step 1:
      ```bash
      python3 scripts/sheet_tools.py write road_to_B1/qmatrix.xlsx --if-unchanged <qmatrix_mtime_ns> --input <scratch_json>

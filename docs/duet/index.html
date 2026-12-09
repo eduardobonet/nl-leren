@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Dutch Duet — Hands-Free Spoken Drill</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151e31;
+      --border: #26344f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px 14px 28px;
+    }
+    main { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
+    h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: #60a5fa; color: #fff; font-size: 18px; padding: 17px; }
+    .btn-green { background: #16a34a; border-color: #4ade80; color: #fff; }
+    .btn-amber { background: #b45309; border-color: #fbbf24; color: #fff; }
+    .btn-red { background: #b91c1c; border-color: #f87171; color: #fff; }
+    .btn-sm { padding: 10px 12px; font-size: 14px; width: auto; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .file-label {
+      display: block;
+      border: 2px dashed #3b82f6;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      background: rgba(59, 130, 246, 0.08);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    input[type="file"] { display: none; }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .pill-en { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .pill-try { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .pill-nl { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+    .pill-shadow { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    .pill-rec { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .prompt-box {
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .en-text { font-size: 20px; line-height: 1.4; font-weight: 600; color: #e2e8f0; }
+    .nl-text { font-size: 20px; line-height: 1.4; font-weight: 700; color: #93c5fd; }
+    .note-text { font-size: 13px; color: var(--muted); }
+    .bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.1s linear;
+    }
+    .meter-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.05s linear;
+    }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 14px;
+    }
+    .toggle-row:first-of-type { border-top: none; }
+    .hidden { display: none !important; }
+    .warn {
+      font-size: 13px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.45;
+    }
+    audio { width: 100%; margin-top: 8px; }
+    .flag-list { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 6px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Dutch Duet</h1>
+      <div class="sub">EN prompt &rarr; your NL try &rarr; native NL &rarr; your NL shadow</div>
+    </header>
+
+    <div id="https-warn" class="warn hidden">
+      Microphone recording requires <strong>HTTPS</strong> or <strong>localhost</strong>. Open this page via GitHub Pages (HTTPS) or local server to record; Listen-Only mode still works.
+    </div>
+
+    <!-- Setup Panel -->
+    <section id="setup-panel" class="panel">
+      <label class="file-label" for="file-input">
+        <span id="file-label-text">Tap to load a .duet.json drill from Drive</span>
+        <input id="file-input" type="file" accept=".json,application/json" />
+      </label>
+
+      <div id="drill-info" class="hidden" style="margin-top: 14px;">
+        <div class="row between">
+          <strong id="drill-title"></strong>
+          <span id="drill-count" class="pill"></span>
+        </div>
+        <div id="drill-kcs" class="sub" style="margin-top: 6px;"></div>
+
+        <div style="margin-top: 12px;">
+          <div class="toggle-row">
+            <label for="rec-toggle">Record mixed Duet audio (.webm)</label>
+            <input id="rec-toggle" type="checkbox" checked style="width:20px;height:20px;" />
+          </div>
+          <div class="toggle-row">
+            <label for="eyesfree-toggle">Eyes-free (hide Dutch until reveal)</label>
+            <input id="eyesfree-toggle" type="checkbox" checked style="width:20px;height:20px;" />
+          </div>
+          <div class="toggle-row">
+            <label for="pace-range">Pause pace: <strong id="pace-label">1.0&times;</strong></label>
+            <input id="pace-range" type="range" min="0.8" max="1.6" step="0.1" value="1.0" style="width:140px;" />
+          </div>
+        </div>
+
+        <div style="margin-top: 14px;">
+          <button id="start-btn" class="btn btn-primary">Start Recorded Duet</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Session Panel -->
+    <section id="play-panel" class="panel hidden">
+      <div class="row between">
+        <span id="progress-pill" class="pill">Item 1 / 12</span>
+        <div class="row" style="gap: 6px;">
+          <span id="rec-pill" class="pill pill-rec hidden">&#9679; REC</span>
+          <span id="phase-pill" class="pill pill-en">Listen EN</span>
+        </div>
+      </div>
+
+      <div class="prompt-box">
+        <div id="en-display" class="en-text"></div>
+        <div id="nl-display" class="nl-text hidden"></div>
+        <div id="note-display" class="note-text hidden"></div>
+      </div>
+
+      <div class="bar-wrap"><div id="phase-bar" class="bar-fill"></div></div>
+      <div class="row between">
+        <span id="timer-text" class="sub"></span>
+        <span id="wake-text" class="sub"></span>
+      </div>
+
+      <div id="mic-meter-box" class="hidden" style="margin-top: 8px;">
+        <div class="sub">Mic input level</div>
+        <div class="meter-wrap"><div id="mic-meter" class="meter-fill"></div></div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <button id="pause-btn" class="btn">Pause</button>
+        <button id="flag-btn" class="btn btn-amber">Mark ? (Unsure)</button>
+      </div>
+      <div class="grid-2" style="margin-top: 10px;">
+        <button id="skip-btn" class="btn">Skip Item</button>
+        <button id="stop-btn" class="btn btn-red">Finish &amp; Save</button>
+      </div>
+    </section>
+
+    <!-- Finish / Export Panel -->
+    <section id="done-panel" class="panel hidden">
+      <div class="row between">
+        <strong>Duet Complete!</strong>
+        <span id="done-meta" class="pill pill-try"></span>
+      </div>
+      <div id="done-summary" class="sub" style="margin-top: 6px;"></div>
+
+      <audio id="playback" controls class="hidden"></audio>
+
+      <div id="export-actions" style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
+        <button id="share-btn" class="btn btn-green hidden">Share Recording to Drive (audio/inbox/)</button>
+        <button id="download-btn" class="btn btn-primary hidden">Download Mixed Duet Audio</button>
+        <button id="meta-btn" class="btn">Download Session Log (.json)</button>
+        <button id="restart-btn" class="btn">Run Another Drill</button>
+      </div>
+
+      <div id="flags-box" class="hidden" style="margin-top: 14px;">
+        <strong style="font-size: 14px;">Items marked ? (unsure):</strong>
+        <ul id="flags-list" class="flag-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (function() {
+    "use strict";
+
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("./sw.js").catch(function() {});
+    }
+
+    var isSecure = window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+    if (!isSecure) {
+      document.getElementById("https-warn").classList.remove("hidden");
+    }
+
+    var fileInput = document.getElementById("file-input");
+    var fileLabelText = document.getElementById("file-label-text");
+    var drillInfo = document.getElementById("drill-info");
+    var drillTitle = document.getElementById("drill-title");
+    var drillCount = document.getElementById("drill-count");
+    var drillKcs = document.getElementById("drill-kcs");
+    var recToggle = document.getElementById("rec-toggle");
+    var eyesfreeToggle = document.getElementById("eyesfree-toggle");
+    var paceRange = document.getElementById("pace-range");
+    var paceLabel = document.getElementById("pace-label");
+    var startBtn = document.getElementById("start-btn");
+
+    var setupPanel = document.getElementById("setup-panel");
+    var playPanel = document.getElementById("play-panel");
+    var donePanel = document.getElementById("done-panel");
+
+    var progressPill = document.getElementById("progress-pill");
+    var recPill = document.getElementById("rec-pill");
+    var phasePill = document.getElementById("phase-pill");
+    var enDisplay = document.getElementById("en-display");
+    var nlDisplay = document.getElementById("nl-display");
+    var noteDisplay = document.getElementById("note-display");
+    var phaseBar = document.getElementById("phase-bar");
+    var timerText = document.getElementById("timer-text");
+    var wakeText = document.getElementById("wake-text");
+    var micMeterBox = document.getElementById("mic-meter-box");
+    var micMeter = document.getElementById("mic-meter");
+
+    var pauseBtn = document.getElementById("pause-btn");
+    var flagBtn = document.getElementById("flag-btn");
+    var skipBtn = document.getElementById("skip-btn");
+    var stopBtn = document.getElementById("stop-btn");
+
+    var doneMeta = document.getElementById("done-meta");
+    var doneSummary = document.getElementById("done-summary");
+    var playback = document.getElementById("playback");
+    var shareBtn = document.getElementById("share-btn");
+    var downloadBtn = document.getElementById("download-btn");
+    var metaBtn = document.getElementById("meta-btn");
+    var restartBtn = document.getElementById("restart-btn");
+    var flagsBox = document.getElementById("flags-box");
+    var flagsList = document.getElementById("flags-list");
+
+    var bundle = null;
+    var audioCtx = null;
+    var mixDest = null;
+    var micStream = null;
+    var recorder = null;
+    var recChunks = [];
+    var recMime = "audio/webm";
+    var recordedBlob = null;
+    var wakeLock = null;
+    var meterRaf = null;
+    var analyser = null;
+
+    var running = false;
+    var paused = false;
+    var skipRequested = false;
+    var stopRequested = false;
+    var activeSource = null;
+    var currentIndex = 0;
+    var sessionStartMs = 0;
+    var sessionLog = null;
+
+    function updateStartLabel() {
+      startBtn.textContent = recToggle.checked ? "Start Recorded Duet" : "Start Listen-Only Duet";
+    }
+    recToggle.addEventListener("change", updateStartLabel);
+    paceRange.addEventListener("input", function() {
+      paceLabel.textContent = parseFloat(paceRange.value).toFixed(1) + "\u00d7";
+    });
+
+    fileInput.addEventListener("change", function(e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function() {
+        try {
+          var parsed = JSON.parse(String(reader.result));
+          if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) {
+            alert("Invalid .duet.json file (missing items).");
+            return;
+          }
+          bundle = parsed;
+          fileLabelText.textContent = "Loaded: " + file.name;
+          drillTitle.textContent = bundle.title || bundle.id || file.name;
+          drillCount.textContent = bundle.items.length + " items";
+          var kcs = bundle.focus_kcs && bundle.focus_kcs.length ? "Focus KCs: " + bundle.focus_kcs.join(", ") : "";
+          drillKcs.textContent = kcs;
+          drillInfo.classList.remove("hidden");
+          updateStartLabel();
+        } catch (err) {
+          alert("Could not parse JSON: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    function b64ToArrayBuffer(b64) {
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function acquireWakeLock() {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeText.textContent = "Screen awake";
+        wakeLock.addEventListener("release", function() { wakeText.textContent = ""; });
+      } catch (_) {
+        wakeText.textContent = "";
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(function() {});
+        wakeLock = null;
+      }
+      wakeText.textContent = "";
+    }
+
+    document.addEventListener("visibilitychange", function() {
+      if (document.visibilityState === "visible" && running && !paused) {
+        acquireWakeLock();
+      }
+    });
+
+    function playChime(freq, durSec) {
+      return new Promise(function(resolve) {
+        if (!audioCtx) { resolve(); return; }
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        var mixGain = audioCtx.createGain();
+        var now = audioCtx.currentTime;
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+        mixGain.gain.setValueAtTime(0.65, now);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (mixDest) {
+          gain.connect(mixGain);
+          mixGain.connect(mixDest);
+        }
+        osc.onended = function() { resolve(); };
+        osc.start(now);
+        osc.stop(now + durSec + 0.02);
+      });
+    }
+
+    async function playB64Clip(b64) {
+      var arr = b64ToArrayBuffer(b64);
+      var buf = await audioCtx.decodeAudioData(arr);
+      return new Promise(function(resolve) {
+        if (stopRequested || skipRequested) { resolve(); return; }
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        var outGain = audioCtx.createGain();
+        outGain.gain.value = 1.0;
+        src.connect(outGain);
+        outGain.connect(audioCtx.destination);
+        if (mixDest) {
+          var recGain = audioCtx.createGain();
+          recGain.gain.value = 0.65;
+          src.connect(recGain);
+          recGain.connect(mixDest);
+        }
+        activeSource = src;
+        src.onended = function() {
+          if (activeSource === src) activeSource = null;
+          resolve();
+        };
+        src.start(0);
+      });
+    }
+
+    function waitWithProgress(seconds) {
+      return new Promise(function(resolve) {
+        var elapsed = 0;
+        var lastTs = performance.now();
+        function tick(now) {
+          if (stopRequested || skipRequested) {
+            phaseBar.style.width = "100%";
+            resolve();
+            return;
+          }
+          var dt = (now - lastTs) / 1000;
+          lastTs = now;
+          if (!paused) {
+            elapsed += dt;
+            var pct = Math.min(100, (elapsed / seconds) * 100);
+            phaseBar.style.width = pct.toFixed(1) + "%";
+            timerText.textContent = Math.max(0, seconds - elapsed).toFixed(1) + "s";
+            if (elapsed >= seconds) {
+              resolve();
+              return;
+            }
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function waitWhilePaused() {
+      return new Promise(function(resolve) {
+        function check() {
+          if (!paused || stopRequested) { resolve(); return; }
+          setTimeout(check, 120);
+        }
+        check();
+      });
+    }
+
+    function startMicMeter() {
+      if (!analyser) return;
+      var data = new Uint8Array(analyser.fftSize);
+      function loop() {
+        if (!running || !analyser) return;
+        analyser.getByteTimeDomainData(data);
+        var peak = 0;
+        for (var i = 0; i < data.length; i++) {
+          var v = Math.abs(data[i] - 128) / 128;
+          if (v > peak) peak = v;
+        }
+        micMeter.style.width = Math.min(100, peak * 260).toFixed(0) + "%";
+        meterRaf = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function pickMimeType() {
+      if (typeof MediaRecorder === "undefined") return "";
+      var candidates = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus"
+      ];
+      for (var i = 0; i < candidates.length; i++) {
+        if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
+      }
+      return "";
+    }
+
+    function setPhase(label, cls, barColor) {
+      phasePill.textContent = label;
+      phasePill.className = "pill " + cls;
+      phaseBar.style.background = barColor;
+      phaseBar.style.width = "0%";
+      timerText.textContent = "";
+    }
+
+    function nowRelSec() {
+      return Math.round(((performance.now() - sessionStartMs) / 1000) * 10) / 10;
+    }
+
+    async function startSession() {
+      if (!bundle) return;
+      var wantRec = recToggle.checked && isSecure;
+
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtx();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
+      mixDest = null;
+      micStream = null;
+      recorder = null;
+      recChunks = [];
+      recordedBlob = null;
+      analyser = null;
+
+      if (wantRec) {
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+          mixDest = audioCtx.createMediaStreamDestination();
+          var micSrc = audioCtx.createMediaStreamSource(micStream);
+          var micGain = audioCtx.createGain();
+          micGain.gain.value = 1.15;
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          micSrc.connect(micGain);
+          micGain.connect(analyser);
+          micGain.connect(mixDest);
+
+          recMime = pickMimeType();
+          var opts = recMime ? { mimeType: recMime, audioBitsPerSecond: 64000 } : {};
+          recorder = new MediaRecorder(mixDest.stream, opts);
+          recorder.ondataavailable = function(ev) {
+            if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+          };
+          recorder.start(1000);
+          recPill.classList.remove("hidden");
+          micMeterBox.classList.remove("hidden");
+        } catch (err) {
+          alert("Mic access denied or unavailable (" + err.message + "). Switching to Listen-Only mode.");
+          wantRec = false;
+          recPill.classList.add("hidden");
+          micMeterBox.classList.add("hidden");
+        }
+      } else {
+        recPill.classList.add("hidden");
+        micMeterBox.classList.add("hidden");
+      }
+
+      running = true;
+      paused = false;
+      stopRequested = false;
+      skipRequested = false;
+      currentIndex = 0;
+      sessionStartMs = performance.now();
+      sessionLog = {
+        drill_id: bundle.id,
+        title: bundle.title,
+        recorded: wantRec,
+        started_at: new Date().toISOString(),
+        pace_multiplier: parseFloat(paceRange.value),
+        flagged_unsure_ids: [],
+        items: []
+      };
+
+      setupPanel.classList.add("hidden");
+      donePanel.classList.add("hidden");
+      playPanel.classList.remove("hidden");
+      pauseBtn.textContent = "Pause";
+      flagBtn.textContent = "Mark ? (Unsure)";
+
+      await acquireWakeLock();
+      if (analyser) startMicMeter();
+
+      var pace = parseFloat(paceRange.value);
+      for (var i = 0; i < bundle.items.length; i++) {
+        if (stopRequested) break;
+        currentIndex = i;
+        skipRequested = false;
+        var item = bundle.items[i];
+        var itemRecord = {
+          id: item.id,
+          en: item.en,
+          nl: item.nl,
+          kcs: item.kcs,
+          unsure: false,
+          t_start: nowRelSec()
+        };
+        sessionLog.items.push(itemRecord);
+
+        progressPill.textContent = "Item " + (i + 1) + " / " + bundle.items.length;
+        flagBtn.textContent = "Mark ? (Unsure)";
+        enDisplay.textContent = item.en;
+        nlDisplay.textContent = item.nl;
+        noteDisplay.textContent = item.note || "";
+        if (eyesfreeToggle.checked) {
+          nlDisplay.classList.add("hidden");
+          noteDisplay.classList.add("hidden");
+        } else {
+          nlDisplay.classList.remove("hidden");
+          noteDisplay.classList.remove("hidden");
+        }
+
+        // Beat 1: EN prompt
+        await waitWhilePaused();
+        if (stopRequested) break;
+        setPhase("1. Listen EN", "pill-en", "#3b82f6");
+        await playB64Clip(item.en_audio_b64);
+        if (stopRequested || skipRequested) continue;
+
+        // Beat 2: Ding -> Learner's 1st Dutch attempt
+        await waitWhilePaused();
+        if (stopRequested) break;
+        setPhase("2. Your Turn (NL)", "pill-try", "#22c55e");
+        await playChime(660, 0.14);
+        itemRecord.t_attempt_start = nowRelSec();
+        await waitWithProgress((item.attempt_s || 6.0) * pace);
+        itemRecord.t_attempt_end = nowRelSec();
+        if (stopRequested || skipRequested) continue;
+
+        // Beat 3: Native NL confirmation
+        await waitWhilePaused();
+        if (stopRequested) break;
+        nlDisplay.classList.remove("hidden");
+        if (item.note) noteDisplay.classList.remove("hidden");
+        setPhase("3. Native NL", "pill-nl", "#a855f7");
+        await playB64Clip(item.nl_audio_b64);
+        if (stopRequested || skipRequested) continue;
+
+        // Beat 4: Ding -> Shadow repeat
+        await waitWhilePaused();
+        if (stopRequested) break;
+        setPhase("4. Shadow (NL)", "pill-shadow", "#f59e0b");
+        await playChime(520, 0.11);
+        itemRecord.t_shadow_start = nowRelSec();
+        await waitWithProgress((item.shadow_s || 4.0) * pace);
+        itemRecord.t_shadow_end = nowRelSec();
+      }
+
+      await finishSession();
+    }
+
+    async function finishSession() {
+      running = false;
+      if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+      if (activeSource) {
+        try { activeSource.stop(); } catch (_) {}
+        activeSource = null;
+      }
+      releaseWakeLock();
+
+      if (recorder && recorder.state !== "inactive") {
+        await new Promise(function(resolve) {
+          recorder.onstop = function() { resolve(); };
+          try { recorder.stop(); } catch (_) { resolve(); }
+        });
+        var finalMime = (recorder.mimeType || recMime || "audio/webm").split(";")[0];
+        recordedBlob = new Blob(recChunks, { type: finalMime });
+      }
+      if (micStream) {
+        micStream.getTracks().forEach(function(t) { t.stop(); });
+        micStream = null;
+      }
+      if (audioCtx) {
+        try { await audioCtx.close(); } catch (_) {}
+        audioCtx = null;
+      }
+
+      sessionLog.finished_at = new Date().toISOString();
+      sessionLog.duration_s = nowRelSec();
+
+      playPanel.classList.add("hidden");
+      donePanel.classList.remove("hidden");
+      doneMeta.textContent = sessionLog.items.length + " / " + bundle.items.length + " items";
+      doneSummary.textContent = "Duration: " + Math.round(sessionLog.duration_s) + "s" +
+        (recordedBlob ? " \u00b7 Audio ready (" + Math.round(recordedBlob.size / 1024) + " KB)" : " \u00b7 Listen-Only");
+
+      var stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "");
+      var ext = recordedBlob && recordedBlob.type.indexOf("mp4") !== -1 ? "m4a" : "webm";
+      var audioFilename = (bundle.id || "duet") + "_" + stamp + "." + ext;
+
+      if (recordedBlob && recordedBlob.size > 0) {
+        var url = URL.createObjectURL(recordedBlob);
+        playback.src = url;
+        playback.classList.remove("hidden");
+        downloadBtn.classList.remove("hidden");
+        downloadBtn.onclick = function() {
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = audioFilename;
+          a.click();
+        };
+
+        var fileObj = new File([recordedBlob], audioFilename, { type: recordedBlob.type });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          shareBtn.classList.remove("hidden");
+          shareBtn.onclick = async function() {
+            try {
+              await navigator.share({
+                files: [fileObj],
+                title: "Dutch Duet Recording",
+                text: "Save to road_to_B1/audio/inbox/"
+              });
+            } catch (_) {}
+          };
+        } else {
+          shareBtn.classList.add("hidden");
+        }
+      } else {
+        playback.classList.add("hidden");
+        downloadBtn.classList.add("hidden");
+        shareBtn.classList.add("hidden");
+      }
+
+      metaBtn.onclick = function() {
+        var blob = new Blob([JSON.stringify(sessionLog, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = (bundle.id || "duet") + "_" + stamp + "_log.json";
+        a.click();
+      };
+
+      if (sessionLog.flagged_unsure_ids.length) {
+        flagsBox.classList.remove("hidden");
+        flagsList.innerHTML = "";
+        sessionLog.items.forEach(function(it) {
+          if (it.unsure) {
+            var li = document.createElement("li");
+            li.textContent = "#" + it.id + ": " + it.nl;
+            flagsList.appendChild(li);
+          }
+        });
+      } else {
+        flagsBox.classList.add("hidden");
+      }
+    }
+
+    startBtn.addEventListener("click", startSession);
+
+    pauseBtn.addEventListener("click", function() {
+      paused = !paused;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+      if (recorder) {
+        try {
+          if (paused && recorder.state === "recording") recorder.pause();
+          else if (!paused && recorder.state === "paused") recorder.resume();
+        } catch (_) {}
+      }
+    });
+
+    flagBtn.addEventListener("click", function() {
+      if (!sessionLog || !sessionLog.items.length) return;
+      var cur = sessionLog.items[sessionLog.items.length - 1];
+      cur.unsure = !cur.unsure;
+      if (cur.unsure) {
+        if (sessionLog.flagged_unsure_ids.indexOf(cur.id) === -1) sessionLog.flagged_unsure_ids.push(cur.id);
+        flagBtn.textContent = "Marked ? \u2713";
+      } else {
+        sessionLog.flagged_unsure_ids = sessionLog.flagged_unsure_ids.filter(function(x) { return x !== cur.id; });
+        flagBtn.textContent = "Mark ? (Unsure)";
+      }
+    });
+
+    skipBtn.addEventListener("click", function() {
+      skipRequested = true;
+      if (activeSource) {
+        try { activeSource.stop(); } catch (_) {}
+      }
+    });
+
+    stopBtn.addEventListener("click", function() {
+      stopRequested = true;
+      paused = false;
+      if (activeSource) {
+        try { activeSource.stop(); } catch (_) {}
+      }
+    });
+
+    restartBtn.addEventListener("click", function() {
+      donePanel.classList.add("hidden");
+      setupPanel.classList.remove("hidden");
+    });
+  })();
+  </script>
+</body>
+</html>
