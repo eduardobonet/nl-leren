@@ -1,0 +1,503 @@
+#!/usr/bin/env python3
+"""Comprehensive automated test suite for the Dutch Tutoring Companion tooling.
+
+Zero external Python dependencies (uses Python stdlib unittest + optional node
+for browser/AnkiDroid JS template verification).
+
+Run with:
+    python3 -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = ROOT_DIR / "scripts"
+DOCS_DUET_DIR = ROOT_DIR / "docs" / "duet"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import anki_sync  # noqa: E402
+import docx_tools  # noqa: E402
+import duet_drill  # noqa: E402
+import dutch_tts  # noqa: E402
+import sheet_tools  # noqa: E402
+
+
+class TestAnkiSync(unittest.TestCase):
+    def test_keys_and_plain_sentence(self) -> None:
+        s1 = "Ik {{c1::ben::hebben / zijn}} vroeg {{c2::opgestaan::got up}}."
+        s2 = "Ik {{c1::ben::neutral}} vroeg {{c2::opgestaan::woke up}}."
+        self.assertEqual(anki_sync.plain_sentence(s1), "ik ben vroeg opgestaan.")
+        self.assertEqual(anki_sync.sentence_key(s1), anki_sync.sentence_key(s2))
+        self.assertEqual(anki_sync.item_key("  Opzetten "), anki_sync.item_key("opzetten"))
+
+    def test_validate_cloze_and_multicontext_csv(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            good_cloze = root / "good_cloze.csv"
+            good_cloze.write_text(
+                "#separator:comma\n#html:false\n#notetype:Cloze\n#tags column:3\n"
+                '"Ik {{c1::heb::hebben / zijn}} de bus {{c2::genomen::taken}}.","I took the bus. (nemen = hebben)",les1 hebben-zijn\n',
+                encoding="utf-8",
+            )
+            good_mc = root / "good_mc.csv"
+            good_mc.write_text(
+                "#separator:comma\n#html:false\n#notetype:Dutch Multi-Context\n#tags column:10\n"
+                'opzetten,to put on,"scheidbaar: zette op - heeft opgezet",'
+                '"Ik [[zet::put on]] mijn bril [[op::(prefix)]]. | I put on my glasses. | Hoofdzin splitst. | presens, separable",'
+                '"Hij zei dat hij muziek [[opzet::puts on]]. | He said he puts on music. | Bijzin vast! | bijzin, separable",'
+                '"","","","",les3 multicontext item::opzetten\n',
+                encoding="utf-8",
+            )
+            ok, errors = anki_sync.validate_csv_files([good_cloze, good_mc])
+            self.assertTrue(ok, f"Unexpected errors: {errors}")
+
+            # Bad multi-context: only 1 sentence, unbalanced brackets, bad column count
+            bad_mc = root / "bad_mc.csv"
+            bad_mc.write_text(
+                "#separator:comma\n#html:false\n#notetype:Dutch Multi-Context\n#tags column:10\n"
+                'opzetten,to put on,note,"Ik [[zet::put on mijn bril. | trans | note","","","","","",tag1\n',
+                encoding="utf-8",
+            )
+            ok_bad, errs_bad = anki_sync.validate_csv_files([bad_mc])
+            self.assertFalse(ok_bad)
+            joined = "\n".join(errs_bad)
+            self.assertIn("at least 2 sentences", joined)
+            self.assertIn("unbalanced", joined)
+
+            # Duplicate Item across multi-context files
+            ok_dup, errs_dup = anki_sync.validate_csv_files([good_mc, bad_mc])
+            self.assertFalse(ok_dup)
+            self.assertTrue(any("duplicate Item" in e for e in errs_dup))
+
+    def test_summarize_tag_mastery_sorting(self) -> None:
+        notes = [
+            {"noteId": 1, "tags": ["les1", "bijzin"]},
+            {"noteId": 2, "tags": ["les1", "hebben-zijn"]},
+            {"noteId": 3, "tags": ["les2", "bijzin"]},
+        ]
+        cards = [
+            {"note": 1, "reps": 5, "lapses": 3, "interval": 4, "factor": 2100},
+            {"note": 2, "reps": 6, "lapses": 0, "interval": 35, "factor": 2650},
+            {"note": 3, "reps": 0, "lapses": 0, "interval": 0, "factor": 0},
+        ]
+        rows = anki_sync.summarize_tag_mastery(notes, cards, min_lapses=2)
+        by_tag = {r["tag"]: r for r in rows}
+        self.assertEqual(rows[0]["tag"], "bijzin")  # highest lapse_rate among struggling
+        self.assertEqual(by_tag["bijzin"]["struggling"], 1)
+        self.assertEqual(by_tag["bijzin"]["new"], 1)
+        self.assertEqual(by_tag["hebben-zijn"]["mature"], 1)
+        self.assertAlmostEqual(by_tag["hebben-zijn"]["avg_ease"], 265.0)
+
+    def test_multicontext_ankidroid_js_simulation(self) -> None:
+        if not shutil.which("node"):
+            self.skipTest("node not available")
+        front_js = re.search(r"<script>(.*?)</script>", anki_sync.MULTICONTEXT_FRONT, re.S).group(1)
+        back_js = re.search(r"<script>(.*?)</script>", anki_sync.MULTICONTEXT_BACK, re.S).group(1)
+        slots = [
+            "Ik [[zet::put on]] mijn bril [[op::(prefix)]]. | I put on my glasses. | Hoofdzin -> splitst. | presens, separable",
+            "We hebben de tent [[opgezet::set up]]. | We set up the tent. | Perfectum <hebben>. | perfectum",
+            "Hij zei dat hij muziek [[opzet::puts on]]. | He said he puts on music. | Bijzin vast & compleet! | bijzin",
+        ]
+        js_harness = f"""
+        const itemText = "opzetten";
+        const slots = {json.dumps(slots)};
+        function mkStore() {{
+          const m = new Map();
+          return {{ getItem: k => m.has(k) ? m.get(k) : null, setItem: (k,v) => m.set(k, String(v)), removeItem: k => m.delete(k) }};
+        }}
+        const sessionStorage = mkStore();
+        const localStorage = mkStore();
+        function mkDoc() {{
+          const els = {{}};
+          const el = (id, t="") => ({{ id, textContent: t, innerHTML: "", style: {{}} }});
+          for (const id of ["dmc-item","dmc-counter","dmc-front-sentence","dmc-back-meta","dmc-back-sentence","dmc-back-translation","dmc-back-note","dmc-others-wrap","dmc-others-summary","dmc-other-list"]) {{
+            els[id] = el(id, id === "dmc-item" ? itemText : "");
+          }}
+          const slotEls = slots.map(s => ({{ textContent: s }}));
+          return {{ els, getElementById: id => els[id] || null, querySelectorAll: sel => sel === "#dmc-pool .dmc-slot" ? slotEls : [] }};
+        }}
+        let prev = "";
+        for (let i = 0; i < 12; i++) {{
+          let window = {{}};
+          let document = mkDoc();
+          eval({json.dumps(front_js)});
+          const badge = document.els["dmc-counter"].textContent;
+          const frontHtml = document.els["dmc-front-sentence"].innerHTML;
+          if (!frontHtml.includes("dmc-blank") || frontHtml.includes("[[")) throw new Error("Bad front: " + frontHtml);
+          if (prev && prev === badge) throw new Error("Repeated consecutive slot: " + badge);
+          prev = badge;
+          // Simulate AnkiDroid WebView reload (wipe window!)
+          window = {{}};
+          document = mkDoc();
+          eval({json.dumps(back_js)});
+          const backMeta = document.els["dmc-back-meta"].innerHTML;
+          const backHtml = document.els["dmc-back-sentence"].innerHTML;
+          if (!backMeta.includes(badge)) throw new Error("Mismatch: " + badge + " vs " + backMeta);
+          if (!backHtml.includes("dmc-answer") || backHtml.includes("[[")) throw new Error("Bad back: " + backHtml);
+          // Re-render Back again (simulate Android screen rotation!)
+          window = {{}};
+          document = mkDoc();
+          eval({json.dumps(back_js)});
+          if (!document.els["dmc-back-meta"].innerHTML.includes(badge)) throw new Error("Rotation broke Back sync!");
+        }}
+        """
+        res = subprocess.run(["node", "-e", js_harness], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+
+class TestDocxTools(unittest.TestCase):
+    def test_roundtrip_and_sync_guards(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dl_dir = root / ".tmp.drivedownload"
+            dl_dir.mkdir()
+            docx_path = root / "sample.docx"
+            md_path = root / "sample.md"
+            md_path.write_text(
+                "# Titel\n\nEen **vet** woord en *cursief* en `code`.\n\n"
+                "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n"
+                "- Punt 1\n  - Subpunt\n\n"
+                "<details>\n<summary>Antwoordmodel</summary>\n\n1. Goed antwoord.\n</details>\n",
+                encoding="utf-8",
+            )
+
+            # 1. Write with --if-unchanged absent succeeds
+            r1 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "write", str(docx_path), "--if-unchanged", "absent", "-i", str(md_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+
+            # 2. Absent now fails with exit 2
+            r2 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "write", str(docx_path), "--if-unchanged", "absent", "-i", str(md_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r2.returncode, 2)
+
+            # 3. Read back & check content + [sync] metadata + zero stray asterisks
+            r3 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "read", str(docx_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r3.returncode, 0, r3.stderr)
+            self.assertIn("[sync]", r3.stderr)
+            self.assertIn("Antwoordmodel", r3.stdout)
+            self.assertIn("1. Goed antwoord.", r3.stdout)
+            self.assertNotIn("*", r3.stdout)
+
+            # Verify Answer Key is rendered in invisible white text in document.xml
+            with zipfile.ZipFile(docx_path, "r") as zf:
+                doc_xml = zf.read("word/document.xml").decode("utf-8")
+                self.assertIn('w:color w:val="FFFFFF"', doc_xml)
+
+            # 4. --if-unchanged mtime_ns match vs mismatch
+            mtime_ns = [t.split("=")[1] for t in r3.stderr.split() if t.startswith("mtime_ns=")][0]
+            r4 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "write", str(docx_path), "--if-unchanged", mtime_ns, "-i", str(md_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r4.returncode, 0, r4.stderr)
+
+            r5 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "write", str(docx_path), "--if-unchanged", "99999", "-i", str(md_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r5.returncode, 2)
+
+            # 5. Active .tmp.drivedownload blocks write unless --force
+            busy = dl_dir / "active.tmp"
+            busy.write_text("downloading")
+            r6 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "write", str(docx_path), "--wait-timeout", "0.2", "-i", str(md_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r6.returncode, 2)
+            r7 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "docx_tools.py"), "write", str(docx_path), "--wait-timeout", "0.1", "--force", "-i", str(md_path)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r7.returncode, 0, r7.stderr)
+            busy.unlink()
+
+            # 6. No stray temp files left behind
+            leftovers = [p.name for p in root.iterdir() if p.name.endswith(".tmp")]
+            self.assertEqual(leftovers, [])
+
+
+class TestSheetTools(unittest.TestCase):
+    def test_col_helpers(self) -> None:
+        self.assertEqual(sheet_tools.col_letter(1), "A")
+        self.assertEqual(sheet_tools.col_letter(26), "Z")
+        self.assertEqual(sheet_tools.col_letter(27), "AA")
+        self.assertEqual(sheet_tools.col_index_from_letters("AA"), 27)
+
+    def test_roundtrip_formulas_sharedstrings_and_guards(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dl_dir = root / ".tmp.drivedownload"
+            dl_dir.mkdir()
+            xlsx = root / "qmatrix.xlsx"
+            spec_file = root / "spec.json"
+            spec = {
+                "sheets": [
+                    {
+                        "name": "Active KCs",
+                        "headers": ["KC", "Pass", "Opps", "Pct"],
+                        "rows": [
+                            {"style": "normal", "cells": ["KC_A", 3, 4, {"f": 'IF(C2>0,B2/C2,"")', "fmt": "percent", "v": 0.75}]},
+                            {"style": "summary", "cells": ["TOTAL", {"f": "SUM(B2:B2)", "style": "summary_int", "v": 3}, {"f": "SUM(C2:C2)", "style": "summary_int", "v": 4}, {"f": 'IF(C3>0,B3/C3,"")', "style": "summary_percent", "v": 0.75}]},
+                        ],
+                    },
+                    {
+                        "name": "History",
+                        "headers": ["Date", "KC", "Modality"],
+                        "rows": [["2026-12-10", "KC_A", "Spoken"]],
+                    },
+                ]
+            }
+            spec_file.write_text(json.dumps(spec), encoding="utf-8")
+
+            r1 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "sheet_tools.py"), "write", str(xlsx), "--if-unchanged", "absent", "-i", str(spec_file)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+
+            r2 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "sheet_tools.py"), "read", str(xlsx), "--json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+            self.assertIn("[sync]", r2.stderr)
+            data = json.loads(r2.stdout)
+            self.assertEqual(len(data["sheets"]), 2)
+            self.assertEqual(data["sheets"][0]["rows"][0], ["KC_A", 3, 4, 0.75])
+            self.assertEqual(data["sheets"][1]["rows"][0], ["2026-12-10", "KC_A", "Spoken"])
+
+            # Check sha256 --if-unchanged guard
+            sha = sheet_tools.file_sha256(xlsx)
+            r3 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "sheet_tools.py"), "write", str(xlsx), "--if-unchanged", f"sha256:{sha}", "-i", str(spec_file)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r3.returncode, 0, r3.stderr)
+            r4 = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "sheet_tools.py"), "write", str(xlsx), "--if-unchanged", "sha256:deadbeef", "-i", str(spec_file)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r4.returncode, 2)
+
+            # Verify sharedStrings.xml + sparse columns (Google Sheets export format)
+            gs = root / "gsheets.xlsx"
+            with zipfile.ZipFile(gs, "w") as zf:
+                zf.writestr("xl/workbook.xml", '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="S1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+                zf.writestr("xl/_rels/workbook.xml.rels", '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+                zf.writestr("xl/sharedStrings.xml", '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Code</t></si><si><t>KC_X</t></si></sst>')
+                zf.writestr("xl/worksheets/sheet1.xml", '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="D1"><v>42</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="D2"><v>7</v></c></row></sheetData></worksheet>')
+            wb = sheet_tools.read_xlsx(gs)
+            self.assertEqual(wb["sheets"][0]["headers"], ["Code", "", "", 42])
+            self.assertEqual(wb["sheets"][0]["rows"][0], ["KC_X", "", "", 7])
+
+
+class TestDuetDrillAndTTS(unittest.TestCase):
+    def test_pause_estimation_and_pcm(self) -> None:
+        a_short, s_short = duet_drill.estimate_pause_seconds("Ik voel me goed.", 5.5, 3.5)
+        a_long, s_long = duet_drill.estimate_pause_seconds(
+            "Als jij je goed voorbereidt, haal je het examen zeker volgende week.", 5.5, 3.5
+        )
+        self.assertGreater(a_long, a_short)
+        self.assertGreater(s_long, s_short)
+        self.assertEqual(len(duet_drill.make_silence_pcm(0.5, 24000)), 24000)
+        self.assertGreater(len(duet_drill.make_tone_pcm(660.0, 0.1, 24000)), 4000)
+
+    def test_cmd_build_concurrent_ordering_with_mock_synth(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            spec = {
+                "id": "unit_duet",
+                "title": "Unit Test Duet",
+                "focus_kcs": ["KC_BIJZIN_WO"],
+                "items": [
+                    {"en": f"Sentence {i}", "nl": f"Zin nummer {i}.", "kcs": ["KC_BIJZIN_WO"], "note": f"note {i}"}
+                    for i in range(1, 7)
+                ],
+            }
+            spec_path = root / "spec.json"
+            out_path = root / "out.duet.json"
+            spec_path.write_text(json.dumps(spec), encoding="utf-8")
+
+            def fake_synth(text, *_args, **_kwargs):
+                return f"FAKE:{text}".encode("utf-8"), "audio/mpeg"
+
+            args = argparse.Namespace(
+                spec=str(spec_path),
+                out=str(out_path),
+                en_voice=None,
+                nl_voice=None,
+                nl_rate=None,
+                attempt_s=None,
+                shadow_s=None,
+                no_m4a=True,
+                workers=3,
+                require_neural=False,
+            )
+            with mock.patch.object(duet_drill, "synth_clip", side_effect=fake_synth):
+                rc = duet_drill.cmd_build(args)
+            self.assertEqual(rc, 0)
+            bundle = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(bundle["items"]), 6)
+            # Concurrent workers must preserve exact item ordering 1..6
+            for idx, item in enumerate(bundle["items"], start=1):
+                self.assertEqual(item["id"], idx)
+                self.assertEqual(base64.b64decode(item["en_audio_b64"]).decode(), f"FAKE:Sentence {idx}")
+                self.assertEqual(base64.b64decode(item["nl_audio_b64"]).decode(), f"FAKE:Zin nummer {idx}.")
+
+    def test_dutch_tts_list_voices_cli(self) -> None:
+        res = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "dutch_tts.py"), "--list-voices"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("nl-NL-FennaNeural", res.stdout)
+        self.assertIn("Xander", res.stdout)
+
+
+class TestDuetWebPWA(unittest.TestCase):
+    def test_manifest_and_sw_and_js_syntax(self) -> None:
+        manifest = json.loads((DOCS_DUET_DIR / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["display"], "standalone")
+        self.assertIn("start_url", manifest)
+
+        sw_src = (DOCS_DUET_DIR / "sw.js").read_text(encoding="utf-8")
+        self.assertIn("url.origin !== self.location.origin", sw_src)
+
+        html = (DOCS_DUET_DIR / "index.html").read_text(encoding="utf-8")
+        scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+        self.assertEqual(len(scripts), 1)
+        inline_js = scripts[0]
+
+        # Key functional hooks must be present
+        for needle in (
+            "initTokenClient",
+            "mediaSession",
+            "setActionHandler",
+            "nexttrack",
+            "previoustrack",
+            "createMediaStreamDestination",
+            "upload/drive/v3/files?uploadType=multipart",
+            "wakeLock",
+        ):
+            self.assertIn(needle, inline_js, f"Missing expected PWA hook: {needle}")
+
+        if not shutil.which("node"):
+            self.skipTest("node not available")
+        with tempfile.TemporaryDirectory() as td:
+            js_file = Path(td) / "inline.js"
+            js_file.write_text(inline_js, encoding="utf-8")
+            r1 = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
+            self.assertEqual(r1.returncode, 0, r1.stderr)
+            r2 = subprocess.run(["node", "--check", str(DOCS_DUET_DIR / "sw.js")], capture_output=True, text=True)
+            self.assertEqual(r2.returncode, 0, r2.stderr)
+
+    def test_silent_wav_header_and_b64_decoder_in_node(self) -> None:
+        if not shutil.which("node"):
+            self.skipTest("node not available")
+        html = (DOCS_DUET_DIR / "index.html").read_text(encoding="utf-8")
+        inline_js = re.findall(r"<script>(.*?)</script>", html, re.S)[0]
+        # Extract createSilentWavUrl & b64ToArrayBuffer and test them directly in Node
+        fn_wav = re.search(r"function createSilentWavUrl\(\) \{.*?\n    \}", inline_js, re.S).group(0)
+        fn_b64 = re.search(r"function b64ToArrayBuffer\(b64\) \{.*?\n    \}", inline_js, re.S).group(0)
+        harness = f"""
+        let capturedBlob = null;
+        const URL = {{ createObjectURL: (b) => {{ capturedBlob = b; return "blob:test"; }} }};
+        {fn_wav}
+        {fn_b64}
+        const url = createSilentWavUrl();
+        if (url !== "blob:test" || !capturedBlob) throw new Error("No blob created");
+        capturedBlob.arrayBuffer().then(ab => {{
+          const bytes = new Uint8Array(ab);
+          const hdr = String.fromCharCode(...bytes.slice(0, 4));
+          const wave = String.fromCharCode(...bytes.slice(8, 12));
+          if (hdr !== "RIFF" || wave !== "WAVE") throw new Error("Bad WAV header: " + hdr + "/" + wave);
+          if (bytes.length !== 44 + 8000 * 2) throw new Error("Unexpected WAV byte size: " + bytes.length);
+          const dec = new Uint8Array(b64ToArrayBuffer(Buffer.from("hallo").toString("base64")));
+          if (Buffer.from(dec).toString() !== "hallo") throw new Error("b64ToArrayBuffer failed");
+          console.log("WAV + B64 OK");
+        }});
+        """
+        res = subprocess.run(["node", "-e", harness], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("WAV + B64 OK", res.stdout)
+
+
+class TestLiveWorkspaceDataIntegrity(unittest.TestCase):
+    def test_all_anki_csvs_validate(self) -> None:
+        anki_dir = ROOT_DIR / "road_to_B1" / "anki"
+        if not anki_dir.is_dir():
+            self.skipTest("road_to_B1/anki not present")
+        csvs = sorted(anki_dir.glob("*.csv"))
+        ok, errors = anki_sync.validate_csv_files(csvs)
+        self.assertTrue(ok, f"Anki CSV errors: {errors}")
+
+    def test_qmatrix_xlsx_readable_and_well_formed(self) -> None:
+        qm = ROOT_DIR / "road_to_B1" / "qmatrix.xlsx"
+        if not qm.exists():
+            self.skipTest("road_to_B1/qmatrix.xlsx not present")
+        wb = sheet_tools.read_xlsx(qm)
+        names = [s["name"] for s in wb["sheets"]]
+        self.assertEqual(
+            names,
+            [
+                "Tier 1 - Active KCs",
+                "KC Trend (Matrix)",
+                "KC History (By Date)",
+                "Tier 2 - B1 Roadmap",
+                "Audit History",
+            ],
+        )
+        t1 = wb["sheets"][0]
+        self.assertIn("Spoken (1st-Pass)", t1["headers"])
+        self.assertGreaterEqual(len(t1["rows"]), 18)  # 16 KCs + 2 TOTAL rows
+
+    def test_index_docx_no_stray_asterisks(self) -> None:
+        idx = ROOT_DIR / "road_to_B1" / "index.docx"
+        if not idx.exists():
+            self.skipTest("road_to_B1/index.docx not present")
+        txt = docx_tools.read_docx(idx)
+        self.assertNotIn("*", txt)
+
+    def test_duet_bundles_integrity(self) -> None:
+        drills_dir = ROOT_DIR / "road_to_B1" / "audio" / "drills"
+        if not drills_dir.is_dir():
+            self.skipTest("road_to_B1/audio/drills not present")
+        bundles = sorted(drills_dir.glob("*.duet.json"))
+        self.assertGreater(len(bundles), 0)
+        for path in bundles:
+            b = json.loads(path.read_text(encoding="utf-8"))
+            items = b.get("items", [])
+            self.assertGreater(len(items), 0, f"Empty items in {path.name}")
+            for idx, item in enumerate(items, start=1):
+                self.assertEqual(item["id"], idx, f"Out-of-order id in {path.name}")
+                self.assertTrue(item["en"].strip())
+                self.assertTrue(item["nl"].strip())
+                self.assertGreater(len(base64.b64decode(item["en_audio_b64"])), 1000)
+                self.assertGreater(len(base64.b64decode(item["nl_audio_b64"])), 1000)
+
+
+if __name__ == "__main__":
+    unittest.main()

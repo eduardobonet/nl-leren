@@ -106,3 +106,8 @@ python3 scripts/anki_sync.py sync
 python3 scripts/anki_sync.py inspect --struggling
 python3 scripts/anki_sync.py inspect --sync --by-tag --struggling
 ```
+
+### Automated Tests (`tests/test_suite.py`)
+```bash
+python3 -m unittest discover -s tests -v
+```
