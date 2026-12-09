@@ -52,7 +52,7 @@ Ask or infer which mode Eduardo wants (or default to a balanced interleaved 5–
     - **Unmarked errors** = high-confidence mistakes (highest priority for coaching & Anki).
     - **`?`-marked correct answers** = lucky guesses (affirm they're right, briefly confirm *waarom*, and keep on spiral review).
   - **Stap 1 (Hints eerst):** Confirm everything that was already right, then give a concise **hint-only retry list** for missed items (max 5–6 items at a time; point to the slot/signal word without giving away the answer) and ask Eduardo to self-correct first.
-  - **Stap 2 (Afronding):** After his retry (or immediately if he asks for the full key), confirm/show the natural answers + short Dutch *waarom*, update sub-skill states in `index.docx` (`met hulp` or `zelfstandig`), and offer targeted Anki cards.
+  - **Stap 2 (Afronding):** After his retry (or immediately if he asks for the full key), confirm/show the natural answers + short Dutch *waarom*, perform **per-KC credit assignment** (crediting each KC independently on 1st attempt vs. `Tweede Kans` + `?` flags), update both the qualitative states and the **`Empirisch KC-Scorebord (Q-Matrix)`** table in `road_to_B1/index.docx` (via `--if-unchanged <mtime_ns>`), and offer targeted `Dutch Multi-Context` Anki cards for high-priority conversational gaps.
 - **Zonder Hulp Checkpoint (held-out verification, every 2–3 lessons)**:
   - Create `road_to_B1/checkpoints/checkpoint_YYYY-MM-DD.docx` (via `scripts/docx_tools.py write`) or run a zero-hint chat + 1-minute voice-note test.
   - Design rules: 8–12 **unseen** interleaved items + 1 short free-writing/speaking task testing sub-skills from **1–3 weeks ago**. **Zero** rule reminders, **zero** word banks, **zero** hints while completing. Include the `?` confidence flag instruction.
@@ -74,5 +74,5 @@ Ask or infer which mode Eduardo wants (or default to a balanced interleaved 5–
      - Geef eventueel één korte nieuwe oefenzin met hetzelfde patroon om het direct vast te zetten.
 4. **Track mastery over time**:
    - At the end of a session, update (or offer in Dutch to update):
-     1. `road_to_B1/index.docx` — sub-skill mastery state (`nieuw` → `met hulp` → `zelfstandig` → `beheerst` na checkpoint) and `Aandachtspunten & Lastige Gevallen` (especially unmarked high-confidence mistakes).
+     1. `road_to_B1/index.docx` — sub-skill mastery state (`nieuw` → `met hulp` → `zelfstandig` → `beheerst` na checkpoint), the quantitative **`Empirisch KC-Scorebord (Q-Matrix)`** counts (1st-attempt passes/opportunities, `Tweede Kans` recovery, `?` flags), and `Aandachtspunten & Lastige Gevallen` (prioritizing high-impact conversational KCs over low-priority spelling/`de-het` polish).
      2. Add 1–3 targeted reinforcement cards to a CSV in `road_to_B1/anki/` and sync via `scripts/anki_sync.py push`.

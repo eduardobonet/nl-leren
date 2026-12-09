@@ -79,7 +79,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
   - Invite Eduardo to add `?` after answers he was unsure about on worksheets and checkpoints.
   - Prioritize **unmarked errors** (high-confidence mistakes / fossilization risks) and **`?`-marked correct answers** (lucky guesses) for Anki cards and next-week spiral review.
 - **Granular mastery, communication-first prioritization & held-out verification**:
-  - Track decision-level sub-skills in `road_to_B1/index.docx` using 4 states: `nieuw` → `met hulp` → `zelfstandig` → `beheerst`.
+  - Track decision-level sub-skills in `road_to_B1/index.docx` using 4 states (`nieuw` → `met hulp` → `zelfstandig` → `beheerst`) **and** maintain the quantitative **`Empirisch KC-Scorebord (Q-Matrix)`** table in `road_to_B1/index.docx` (updating per-KC 1st-attempt passes/opportunities, `Tweede Kans` recovery, `?` flags, and Anki signals after every graded worksheet or checkpoint).
   - **Prioritize conversational fluency over polish:** Not every KC carries equal weight. Focus drills, Anki cards, and `beheerst` gates on high-impact conversational KCs (verb placement/V2, *bijzin* & separable verbs, irregular verbs & tenses including imperfectum SoFTKeTCHuP, `hebben`/`zijn`, reflexives + fixed prepositions, active spoken vocab). Treat minor spelling typos and `de`/`het` gender slips as **low-priority polish**—note them lightly when helpful, never let them block mastery or dominate practice.
   - Only promote a sub-skill to `beheerst` after Eduardo passes a delayed, zero-hint **Zonder Hulp Checkpoint** (`road_to_B1/checkpoints/`).
   - Check `python3 scripts/anki_sync.py inspect --by-tag --struggling` when AnkiConnect is reachable to let real review telemetry guide spiral review.
