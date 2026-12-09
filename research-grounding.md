@@ -13,6 +13,7 @@ A structured tutoring workflow combining:
 - **Worked → faded → interleaved worksheets** with ~30% spiral review (`process-lesson` skill).
 - **Hints-first, 2-step coaching** in chat, voice notes, and worksheet reviews (`dutch-practice` skill).
 - **Anki spaced retrieval (`Dutch Multi-Context` + `Cloze`)** with rotating 4–6 low-cue sentence pools per item, non-spoiling hints, and per-tag telemetry (`scripts/anki_sync.py inspect --by-tag`).
+- **Empirical KC / Q-Matrix tracking & communicative prioritization** (`Empirisch KC-Scorebord` in `road_to_B1/index.docx`): per-KC credit assignment on multi-skill sentences (`1st attempt` vs. `Tweede Kans` + `?` flags), data-driven KC splitting when transfer breaks, and a Tier 1 (conversational foundation) → Tier 2 (B1 roadmap) → Tier 3 (low-priority polish) weighting.
 - **ShadowBox ("Kies & Leg uit")** decision-point judgment drills on recurring traps (`Aandachtspunten & Lastige Gevallen`).
 - **Delayed, zero-hint "Zonder Hulp" checkpoints** (`road_to_B1/checkpoints/`) as the gate for marking sub-skills `beheerst` in `road_to_B1/index.docx`.
 
@@ -63,6 +64,17 @@ Each claim has an ID. The verification status is in the last section.
 - **C14.** LearnLM lists five tutor principles: active learning, managing cognitive load, adapting to the learner, curiosity and metacognition. Khanmigo gives hints and next steps but not answers, and keeps the learner at the edge of what they know.
   Sources (LearnLM is a preprint): Jurenka, I., Kunesch, M., McKee, K. R., et al. (2024). Towards responsible development of generative AI for education: An evaluation-driven approach. arXiv:2407.12687. https://arxiv.org/abs/2407.12687. DiCerbo, K. (2024). How we built AI tutoring tools. Khan Academy Blog. https://blog.khanacademy.org/how-we-built-ai-tutoring-tools
 
+### Knowledge components, Q-matrix diagnosis & L2 prioritization
+
+- **C18.** The Knowledge-Learning-Instruction (KLI) framework defines **Knowledge Components (KCs)** as acquired units of cognitive function or structure inferred from performance across tasks, and shows that effective instruction must align practice methods to the specific KC type (memory/fluency, induction/refinement, or sense-making) rather than treating a domain as a flat score.
+  Source: Koedinger, K. R., Corbett, A. T., & Perfetti, C. (2012). The Knowledge-Learning-Instruction framework: Bridging the science-practice chasm to enhance robust student learning. *Cognitive Science*, 36(5), 757–798. https://doi.org/10.1111/j.1551-6709.2012.01245.x
+- **C19.** Mapping items to underlying cognitive attributes via a **Q-matrix / Rule Space** enables diagnosing specific misconceptions behind an error rather than relying on aggregate scores. Splitting overly coarse KCs when empirical error patterns diverge (Learning Factors Analysis / data-driven KC refinement) improves student-model prediction and yields measurable learning gains when instruction is redesigned around the discovered splits ("closing the loop").
+  Sources: Tatsuoka, K. K. (1983). Rule space: An approach for dealing with misconceptions based on item response theory. *Journal of Educational Measurement*, 20(4), 345–354. https://doi.org/10.1111/j.1745-3984.1983.tb00212.x. Cen, H., Koedinger, K. R., & Junker, B. (2006). Learning Factors Analysis – A general method for cognitive model evaluation and improvement. *Proceedings of ITS 2006*, 164–175. https://dblp.org/rec/conf/its/CenKJ06. Liu, R., & Koedinger, K. R. (2017). Closing the loop: Automated data-driven cognitive model discoveries lead to improved instruction and learning gains. *Journal of Educational Data Mining*, 9(1), 25–41. https://doi.org/10.5281/zenodo.3554625
+- **C20.** Combining IRT-style learner ability and item/skill difficulty with spaced-repetition history outperforms isolated or generic scheduling in second-language learning. **DASH** boosted cumulative final-exam retention in a semester-long middle-school Spanish course by **16.5%** over massed practice and **10.0%** over generic spaced review; Duolingo's **Half-Life Regression (HLR)** (modeling recall half-life with lexeme/linguistic features) cut recall prediction error by **45%+** over Leitner/Pimsleur baselines and raised daily learner engagement by **12%**.
+  Sources: Lindsey, R. V., Shroyer, J. D., Pashler, H., & Mozer, M. C. (2014). Improving students' long-term knowledge retention through personalized review. *Psychological Science*, 25(3), 639–647. https://doi.org/10.1177/0956797613504302. Settles, B., & Meeder, B. (2016). A trainable spaced repetition model for language learning. *Proceedings of ACL 2016*, 1848–1858. https://doi.org/10.18653/v1/P16-1174
+- **C21.** In adult second-language communication, **global errors** (clause structure, word order, connectors, tense/verb organization) impede comprehension far more than **local errors** (minor noun/article inflections or spelling slips). Focusing coaching effort on global conversational KCs aligns practice with real intelligibility, though empirical comparisons of focused vs. unfocused written error correction remain mixed (e.g., both improved English article accuracy in Ellis et al., 2008).
+  Sources: Burt, M. K. (1975). Error analysis in the adult EFL classroom. *TESOL Quarterly*, 9(1), 53–63. https://doi.org/10.2307/3586012. Caveat on focused vs. unfocused written CF: Ellis, R., Sheen, Y., Murakami, M., & Takashima, H. (2008). The effects of focused and unfocused written corrective feedback in an English as a foreign language context. *System*, 36(3), 353–371. https://doi.org/10.1016/j.system.2008.02.001
+
 ## Design Rules Applied in This Repository
 
 | # | Design rule | Grounding | Where implemented |
@@ -70,25 +82,28 @@ Each claim has an ID. The verification status is in the last section.
 | 1 | **Attempt before feedback:** Complete worksheets, checkpoints, and prompts (with non-spoiling Anki Cloze hints) before seeing the answer. | C5, C11, C12 | `AGENTS.md`, `process-lesson`, `dutch-practice` |
 | 2 | **Hints-first, 2-step correction:** Point to the error or give a concise Dutch decision hint first; reveal the full natural sentence only after a second attempt (or on request). | C11, C14 | `AGENTS.md`, `dutch-practice`, `live_voice_prompt.docx` |
 | 3 | **Explicit decision steps grounded in real materials:** Extract compact *"Hoe kies je?"* checklists from the human tutor's weekly notes and *Code+ Deel 3* keys rather than vague textbook summaries. | C3 | `process-lesson` (`overzicht_*.docx`) |
-| 4 | **Granular mastery tracking + review telemetry:** Track decision-level sub-skills (`nieuw` → `met hulp` → `zelfstandig` → `beheerst`) and inspect Anki mastery per grammar tag. | C4, C8 | `road_to_B1/index.docx`, `scripts/anki_sync.py inspect --by-tag` |
+| 4 | **Granular KC mastery tracking + review telemetry:** Track decision-level sub-skills (`nieuw` → `met hulp` → `zelfstandig` → `beheerst`), maintain quantitative per-KC pass/recovery counts (`Empirisch KC-Scorebord`), and inspect Anki mastery per tag. | C4, C8, C18, C19, C20 | `road_to_B1/index.docx`, `scripts/anki_sync.py inspect --by-tag`, `dutch-practice` |
 | 5 | **Interleaving + ~30% spiral review:** Mix new structures blindly with prior lessons, watchlist traps, and weak Anki tags (no rule headers or tense labels in the mixed section). | C5, C6 | `process-lesson`, `dutch-practice` |
 | 6 | **Worked → faded → independent scaffolding:** Open new grammar worksheets with 1–2 solved examples showing decision steps, fade to partial prompts, then move to unaided mixed production without word banks. | C7, C14 | `process-lesson` (`oefening_*.docx`) |
 | 7 | **ShadowBox ("Kies & Leg uit") on tricky cases:** Curate real recurring traps (`Aandachtspunten & Lastige Gevallen`) into 3-option scenarios where the learner picks/ranks and explains *waarom* in Dutch. | C1, C2 | `process-lesson`, `dutch-practice`, `oefening_kies_en_leg_uit.docx` |
 | 8 | **Lightweight confidence calibration (`?`):** Mark uncertain answers with `?` so unmarked errors (fossilization risks) and lucky guesses are prioritized for Anki and spiral review. *(Kept minimal given weaker evidence.)* | C13 *(weak: correlational self-reports)* | `AGENTS.md`, worksheets & checkpoints |
 | 9 | **Held-out unaided verification:** Gate `beheerst` on delayed, zero-hint **"Zonder Hulp" checkpoints** covering unseen items from 1–3 weeks earlier. | C11, C12 | `road_to_B1/checkpoints/`, `dutch-practice`, `road_to_B1/index.docx` |
 | 10 | **Item-level rotating low-cue contexts:** Use `Dutch Multi-Context` notes (1 card per item rotating across 4–6 short, low-cue sentences without consecutive repeats) so FSRS tracks the item rather than a memorized carrier phrase. | C5, C15, C16, C17 | `scripts/anki_sync.py` (`Dutch Multi-Context`), `AGENTS.md`, `process-lesson` |
+| 11 | **Q-matrix credit assignment & empirical KC splitting:** On every multi-skill sentence in worksheets and checkpoints, credit/penalize each underlying KC separately (`1st attempt` vs. `Tweede Kans` + `?` flags), and split coarse KCs whenever transfer diverges (e.g., `KC_SOFT_PERF` vs. `KC_SOFT_IMP`, 1-element V2 vs. 2-element V3). | C18, C19, C20 | `road_to_B1/index.docx` (`Empirisch KC-Scorebord`), `AGENTS.md`, `dutch-practice` |
+| 12 | **Communication-first KC weighting & Tier 1 → Tier 2 staging:** Prioritize global conversational KCs (Tier 1 sentence engine, then Tier 2 B1 roadmap) over local polish (`de`/`het`, minor spelling typos) so practice optimizes spoken fluency rather than written perfection. | C21 *(goal-aligned prioritization; mixed CF evidence)* | `AGENTS.md`, `road_to_B1/index.docx` (`Tier 2` roadmap & `Prioriteit`) |
 
 ## Limits of the Evidence
 
-- Most cited studies (C6, C7, C9, C11, C12) evaluate math, physics, or programming rather than adult second-language acquisition; only C10 reports an English-language outcome (in a school-age working paper).
-- C1 and C2 rest mostly on case studies. C3 and C12 come from small samples.
+- Several core studies (C6, C7, C9, C11, C12, C19) evaluate math, physics, or programming rather than adult second-language acquisition, though C10 (English), C16–C17 (adult word learning), C20 (Spanish & Duolingo L2), and C21 (adult EFL) directly examine language learning.
+- Full IRT/MIRT, DASH (C20), HLR (C20), and automated LFA (C19) rely on large multi-learner datasets to estimate statistical item/feature parameters. For a single learner ($n=1$), fitting a multidimensional statistical scheduler from scratch is underdetermined; this repository therefore approximates the architecture pragmatically by separating **atomic spaced recall** (Anki FSRS + `Dutch Multi-Context`) from **explicit manual Q-matrix diagnosis** (`Empirisch KC-Scorebord` + delayed checkpoints).
+- C1 and C2 rest mostly on case studies. C3 and C12 come from small samples. C21 (Burt, 1975) is a classic judgment/error-analysis study, and evidence on focused vs. unfocused written corrective feedback is mixed (Ellis et al., 2008), so Tier 1 vs. Tier 3 weighting is treated as a deliberate learner-goal prioritization rather than a universal learning law.
 - C10, C12, and C14 (LearnLM) are working papers or preprints.
 - C13 is correlational self-report data, so confidence tracking (`?`) is kept intentionally ultra-lightweight.
-- Because of these limits, this workspace relies most heavily on well-replicated mechanisms (retrieval, interleaving, worked-to-faded examples, hints-first coaching, delayed unaided checkpoints) and treats lighter-evidence additions (ShadowBox scenarios, `?` flags) as practical experiments to evaluate over time.
+- Because of these limits, this workspace relies most heavily on well-replicated mechanisms (retrieval, contextual variability, interleaving, worked-to-faded examples, hints-first coaching, Q-matrix KC diagnosis, delayed unaided checkpoints) and treats lighter-evidence additions (ShadowBox scenarios, `?` flags) as practical experiments to evaluate over time.
 
 ## Verification Status
 
-Each claim was verified against its primary source on 2026-12-01 (with additional spot-checks on C3 and C12):
+Claims C1–C14 were verified against their primary sources on 2026-12-01 (with additional spot-checks on C3 and C12); claims C15–C21 were verified against their primary sources on 2026-12-09:
 
 | ID | Verdict | Note |
 | --- | --- | --- |
@@ -109,3 +124,7 @@ Each claim was verified against its primary source on 2026-12-01 (with additiona
 | C15 | Confirmed | Tulving & Thomson (1973), *Psychological Review*. |
 | C16 | Confirmed | Bolger et al. (2008), *Discourse Processes*; Pagán & Nation (2019), *Cognitive Science* (adults). |
 | C17 | Confirmed | van den Broek et al. (2018), *Language Learning*; Mondria & Wit-de Boer (1991), *Applied Linguistics*. |
+| C18 | Confirmed | Koedinger, Corbett, & Perfetti (2012), *Cognitive Science*, 36(5), 757–798. |
+| C19 | Confirmed | Tatsuoka (1983), *Journal of Educational Measurement* (not *J. Ed. Stat.*); Cen et al. (2006), *ITS*; Liu & Koedinger (2017), *JEDM*. |
+| C20 | Confirmed | Lindsey et al. (2014), *Psychological Science* (+16.5% / +10.0% Spanish retention); Settles & Meeder (2016), *ACL* (45%+ error drop, +12% engagement). |
+| C21 | Confirmed | Burt (1975), *TESOL Quarterly* (global vs. local errors); paired with Ellis et al. (2008), *System* caveat on focused vs. unfocused written CF. |
