@@ -64,9 +64,10 @@ All personal study records and generated content live inside `road_to_B1/` (note
 
 ## Tutoring Style & Language Policy
 
-- **Exercises and reviews: 100% Dutch (`Nederlands`)**:
+- **Exercises and reviews: 100% Dutch (`Nederlands`); meta-tracking (`index.docx`) may use English**:
   - Write **all practice worksheets and checkpoints** (`road_to_B1/lesXX/oefeningen/oefening_*.docx`, `road_to_B1/checkpoints/checkpoint_*.docx`) completely in clear, natural A2/B1-level Dutch — instructions, prompts, hints, and the hidden white-text `Antwoordmodel` (use Dutch context/prompts instead of English translations).
   - Conduct **all worksheet reviews, corrections, interactive drills, voice-note feedback, and live-voice debriefs** completely in clear, encouraging Dutch.
+  - Meta/tracking documents like `road_to_B1/index.docx` (curriculum log, KC scorecard, roadmap, and notes) may be written in English whenever it makes them clearer and faster to scan, keeping Dutch target examples in Dutch.
   - Explain *waarom* simply in Dutch (bijv. *inversie / werkwoord op plaats 2*, *SoFTKeTCHuP*, *hebben of zijn*, *scheidbare werkwoorden*, *bijzin -> werkwoorden aan het einde*).
 - **Hints-first, 2-step correction**:
   - Never jump straight to the corrected sentence on a first mistake during chat drills, voice coaching, or worksheet reviews.
