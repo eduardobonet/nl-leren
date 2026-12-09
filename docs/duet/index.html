@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="./manifest.json" />
   <title>Dutch Duet — Hands-Free Spoken Drill</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #0b1120;
@@ -49,7 +50,7 @@
       font-size: 16px;
       font-weight: 600;
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 13px 16px;
       cursor: pointer;
       width: 100%;
       text-align: center;
@@ -61,17 +62,27 @@
     .btn-green { background: #16a34a; border-color: #4ade80; color: #fff; }
     .btn-amber { background: #b45309; border-color: #fbbf24; color: #fff; }
     .btn-red { background: #b91c1c; border-color: #f87171; color: #fff; }
-    .btn-sm { padding: 10px 12px; font-size: 14px; width: auto; }
+    .btn-sm { padding: 9px 12px; font-size: 13px; width: auto; border-radius: 10px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 14px;
+    }
     .file-label {
       display: block;
-      border: 2px dashed #3b82f6;
-      border-radius: 14px;
-      padding: 18px 14px;
+      border: 1.5px dashed #3b82f6;
+      border-radius: 12px;
+      padding: 13px 14px;
       text-align: center;
-      background: rgba(59, 130, 246, 0.08);
+      background: rgba(59, 130, 246, 0.06);
       cursor: pointer;
       font-weight: 600;
+      font-size: 14px;
     }
     input[type="file"] { display: none; }
     .pill {
@@ -90,6 +101,19 @@
     .pill-nl { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
     .pill-shadow { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
     .pill-rec { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .drill-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .drill-item {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .drill-item.selected { border-color: #60a5fa; background: rgba(59, 130, 246, 0.14); }
+    .drill-item-name { font-size: 14px; font-weight: 600; word-break: break-word; }
+    .drill-item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .prompt-box {
       min-height: 112px;
       display: flex;
@@ -109,12 +133,7 @@
       overflow: hidden;
       margin: 8px 0 4px;
     }
-    .bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--blue);
-      transition: width 0.1s linear;
-    }
+    .bar-fill { height: 100%; width: 0%; background: var(--blue); transition: width 0.1s linear; }
     .meter-wrap {
       width: 100%;
       height: 8px;
@@ -148,32 +167,76 @@
       padding: 10px 12px;
       line-height: 1.45;
     }
+    .ok-box {
+      font-size: 13px;
+      color: #bbf7d0;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.45;
+    }
     audio { width: 100%; margin-top: 8px; }
     .flag-list { font-size: 13px; color: var(--muted); padding-left: 18px; margin: 6px 0 0; }
+    details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <h1>Dutch Duet</h1>
-      <div class="sub">EN prompt &rarr; your NL try &rarr; native NL &rarr; your NL shadow</div>
+    <header class="row between">
+      <div>
+        <h1>Dutch Duet</h1>
+        <div class="sub">EN prompt &rarr; your NL try &rarr; native NL &rarr; shadow</div>
+      </div>
+      <span id="drive-pill" class="pill">Drive: Off</span>
     </header>
 
     <div id="https-warn" class="warn hidden">
-      Microphone recording requires <strong>HTTPS</strong> or <strong>localhost</strong>. Open this page via GitHub Pages (HTTPS) or local server to record; Listen-Only mode still works.
+      Microphone recording &amp; Google Drive sign-in require <strong>HTTPS</strong> or <strong>localhost</strong>.
     </div>
 
     <!-- Setup Panel -->
     <section id="setup-panel" class="panel">
-      <label class="file-label" for="file-input">
-        <span id="file-label-text">Tap to load a .duet.json drill from Drive</span>
-        <input id="file-input" type="file" accept=".json,application/json" />
-      </label>
+      <!-- Google Drive Direct Sync -->
+      <div id="drive-section">
+        <div class="row between">
+          <strong style="font-size: 15px;">Google Drive (road_to_B1/audio/)</strong>
+          <button id="drive-config-btn" class="btn btn-sm">Setup Client ID</button>
+        </div>
 
-      <div id="drill-info" class="hidden" style="margin-top: 14px;">
+        <div id="drive-config-box" class="hidden" style="margin-top: 10px;">
+          <div class="sub" style="margin-bottom: 6px;">
+            Paste your Google Cloud OAuth Web Client ID (stored only in this browser's localStorage):
+          </div>
+          <input id="client-id-input" class="input" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+          <div class="row" style="margin-top: 8px;">
+            <button id="save-client-id-btn" class="btn btn-sm btn-green">Save &amp; Connect</button>
+            <button id="clear-client-id-btn" class="btn btn-sm">Clear</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 10px;">
+          <button id="drive-connect-btn" class="btn btn-green">Sign in to Google Drive</button>
+          <button id="drive-refresh-btn" class="btn btn-sm hidden">Refresh Drills</button>
+        </div>
+        <div id="drive-status" class="sub" style="margin-top: 6px;"></div>
+        <div id="drive-drills" class="drill-list hidden"></div>
+      </div>
+
+      <details style="margin-top: 14px; border-top: 1px solid rgba(148,163,184,0.14); padding-top: 12px;">
+        <summary>Or load a local .duet.json file manually</summary>
+        <div style="margin-top: 10px;">
+          <label class="file-label" for="file-input">
+            <span id="file-label-text">Tap to pick a .duet.json file</span>
+            <input id="file-input" type="file" accept=".json,application/json" />
+          </label>
+        </div>
+      </details>
+
+      <div id="drill-info" class="hidden" style="margin-top: 14px; border-top: 1px solid rgba(148,163,184,0.14); padding-top: 14px;">
         <div class="row between">
           <strong id="drill-title"></strong>
-          <span id="drill-count" class="pill"></span>
+          <span id="drill-count" class="pill pill-en"></span>
         </div>
         <div id="drill-kcs" class="sub" style="margin-top: 6px;"></div>
 
@@ -181,6 +244,10 @@
           <div class="toggle-row">
             <label for="rec-toggle">Record mixed Duet audio (.webm)</label>
             <input id="rec-toggle" type="checkbox" checked style="width:20px;height:20px;" />
+          </div>
+          <div class="toggle-row">
+            <label for="autoupload-toggle">Auto-upload to Drive (audio/inbox/)</label>
+            <input id="autoupload-toggle" type="checkbox" checked style="width:20px;height:20px;" />
           </div>
           <div class="toggle-row">
             <label for="eyesfree-toggle">Eyes-free (hide Dutch until reveal)</label>
@@ -243,13 +310,17 @@
       </div>
       <div id="done-summary" class="sub" style="margin-top: 6px;"></div>
 
+      <div id="upload-ok" class="ok-box hidden" style="margin-top: 10px;"></div>
+      <div id="upload-err" class="warn hidden" style="margin-top: 10px;"></div>
+
       <audio id="playback" controls class="hidden"></audio>
 
       <div id="export-actions" style="display:flex; flex-direction:column; gap:10px; margin-top:14px;">
-        <button id="share-btn" class="btn btn-green hidden">Share Recording to Drive (audio/inbox/)</button>
-        <button id="download-btn" class="btn btn-primary hidden">Download Mixed Duet Audio</button>
+        <button id="drive-upload-btn" class="btn btn-green hidden">Upload to Drive (audio/inbox/)</button>
+        <button id="share-btn" class="btn btn-primary hidden">Share Recording</button>
+        <button id="download-btn" class="btn hidden">Download Mixed Duet Audio</button>
         <button id="meta-btn" class="btn">Download Session Log (.json)</button>
-        <button id="restart-btn" class="btn">Run Another Drill</button>
+        <button id="restart-btn" class="btn">Back to Drills</button>
       </div>
 
       <div id="flags-box" class="hidden" style="margin-top: 14px;">
@@ -263,6 +334,9 @@
   (function() {
     "use strict";
 
+    var CLIENT_ID_KEY = "dutch_duet_google_client_id";
+    var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       navigator.serviceWorker.register("./sw.js").catch(function() {});
     }
@@ -272,6 +346,18 @@
       document.getElementById("https-warn").classList.remove("hidden");
     }
 
+    // DOM refs
+    var drivePill = document.getElementById("drive-pill");
+    var driveConfigBtn = document.getElementById("drive-config-btn");
+    var driveConfigBox = document.getElementById("drive-config-box");
+    var clientIdInput = document.getElementById("client-id-input");
+    var saveClientIdBtn = document.getElementById("save-client-id-btn");
+    var clearClientIdBtn = document.getElementById("clear-client-id-btn");
+    var driveConnectBtn = document.getElementById("drive-connect-btn");
+    var driveRefreshBtn = document.getElementById("drive-refresh-btn");
+    var driveStatus = document.getElementById("drive-status");
+    var driveDrillsEl = document.getElementById("drive-drills");
+
     var fileInput = document.getElementById("file-input");
     var fileLabelText = document.getElementById("file-label-text");
     var drillInfo = document.getElementById("drill-info");
@@ -279,6 +365,7 @@
     var drillCount = document.getElementById("drill-count");
     var drillKcs = document.getElementById("drill-kcs");
     var recToggle = document.getElementById("rec-toggle");
+    var autouploadToggle = document.getElementById("autoupload-toggle");
     var eyesfreeToggle = document.getElementById("eyesfree-toggle");
     var paceRange = document.getElementById("pace-range");
     var paceLabel = document.getElementById("pace-label");
@@ -307,7 +394,10 @@
 
     var doneMeta = document.getElementById("done-meta");
     var doneSummary = document.getElementById("done-summary");
+    var uploadOk = document.getElementById("upload-ok");
+    var uploadErr = document.getElementById("upload-err");
     var playback = document.getElementById("playback");
+    var driveUploadBtn = document.getElementById("drive-upload-btn");
     var shareBtn = document.getElementById("share-btn");
     var downloadBtn = document.getElementById("download-btn");
     var metaBtn = document.getElementById("meta-btn");
@@ -315,6 +405,17 @@
     var flagsBox = document.getElementById("flags-box");
     var flagsList = document.getElementById("flags-list");
 
+    // Drive OAuth state
+    var googleClientId = localStorage.getItem(CLIENT_ID_KEY) || "";
+    var accessToken = "";
+    var tokenExpiryMs = 0;
+    var drillsFolderId = "";
+    var inboxFolderId = "";
+    var pendingAuthResolve = null;
+    var pendingAuthReject = null;
+    var tokenClient = null;
+
+    // Drill / audio state
     var bundle = null;
     var audioCtx = null;
     var mixDest = null;
@@ -323,6 +424,7 @@
     var recChunks = [];
     var recMime = "audio/webm";
     var recordedBlob = null;
+    var lastAudioFilename = "";
     var wakeLock = null;
     var meterRaf = null;
     var analyser = null;
@@ -332,9 +434,20 @@
     var skipRequested = false;
     var stopRequested = false;
     var activeSource = null;
-    var currentIndex = 0;
     var sessionStartMs = 0;
     var sessionLog = null;
+
+    // Support passing ?client_id=... once in URL to auto-save on phone
+    var urlParams = new URLSearchParams(location.search);
+    if (urlParams.get("client_id")) {
+      googleClientId = urlParams.get("client_id").trim();
+      localStorage.setItem(CLIENT_ID_KEY, googleClientId);
+      history.replaceState({}, "", location.pathname);
+    }
+    clientIdInput.value = googleClientId;
+    if (!googleClientId) {
+      driveStatus.textContent = "Tap 'Setup Client ID' once to enable 1-tap Drive sync.";
+    }
 
     function updateStartLabel() {
       startBtn.textContent = recToggle.checked ? "Start Recorded Duet" : "Start Listen-Only Duet";
@@ -344,25 +457,230 @@
       paceLabel.textContent = parseFloat(paceRange.value).toFixed(1) + "\u00d7";
     });
 
+    driveConfigBtn.addEventListener("click", function() {
+      driveConfigBox.classList.toggle("hidden");
+    });
+
+    saveClientIdBtn.addEventListener("click", function() {
+      var val = clientIdInput.value.trim();
+      if (!val) { alert("Paste your OAuth Web Client ID first."); return; }
+      googleClientId = val;
+      localStorage.setItem(CLIENT_ID_KEY, val);
+      tokenClient = null;
+      driveConfigBox.classList.add("hidden");
+      connectDrive(true);
+    });
+
+    clearClientIdBtn.addEventListener("click", function() {
+      googleClientId = "";
+      accessToken = "";
+      tokenClient = null;
+      localStorage.removeItem(CLIENT_ID_KEY);
+      clientIdInput.value = "";
+      drivePill.textContent = "Drive: Off";
+      drivePill.className = "pill";
+      driveDrillsEl.classList.add("hidden");
+      driveRefreshBtn.classList.add("hidden");
+      driveStatus.textContent = "Client ID cleared.";
+    });
+
+    function ensureToken(interactive) {
+      return new Promise(function(resolve, reject) {
+        if (accessToken && Date.now() < tokenExpiryMs - 60000) {
+          resolve(accessToken);
+          return;
+        }
+        if (!googleClientId) {
+          driveConfigBox.classList.remove("hidden");
+          reject(new Error("Set your Google OAuth Client ID first."));
+          return;
+        }
+        if (!window.google || !google.accounts || !google.accounts.oauth2) {
+          reject(new Error("Google sign-in script not loaded (are you offline?)."));
+          return;
+        }
+        if (!tokenClient) {
+          tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: googleClientId,
+            scope: DRIVE_SCOPE,
+            callback: function(resp) {
+              if (resp && resp.access_token) {
+                accessToken = resp.access_token;
+                tokenExpiryMs = Date.now() + ((resp.expires_in || 3600) * 1000);
+                drivePill.textContent = "Drive: Connected";
+                drivePill.className = "pill pill-try";
+                if (pendingAuthResolve) { pendingAuthResolve(accessToken); pendingAuthResolve = null; pendingAuthReject = null; }
+              } else {
+                var err = new Error((resp && resp.error_description) || (resp && resp.error) || "Sign-in cancelled");
+                if (pendingAuthReject) { pendingAuthReject(err); pendingAuthResolve = null; pendingAuthReject = null; }
+              }
+            }
+          });
+        }
+        pendingAuthResolve = resolve;
+        pendingAuthReject = reject;
+        tokenClient.requestAccessToken({ prompt: interactive ? "" : "none" });
+      });
+    }
+
+    async function driveFetch(url, opts) {
+      var tok = await ensureToken(true);
+      var merged = Object.assign({}, opts || {});
+      merged.headers = Object.assign({}, (opts && opts.headers) || {}, { Authorization: "Bearer " + tok });
+      var resp = await fetch(url, merged);
+      if (resp.status === 401) {
+        accessToken = "";
+        tok = await ensureToken(true);
+        merged.headers.Authorization = "Bearer " + tok;
+        resp = await fetch(url, merged);
+      }
+      if (!resp.ok) {
+        var errTxt = await resp.text();
+        throw new Error("Drive API " + resp.status + ": " + errTxt.slice(0, 160));
+      }
+      return resp;
+    }
+
+    async function findFolder(name, parentId) {
+      var q = "name = '" + name.replace(/'/g, "\\'") + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+      if (parentId) q += " and '" + parentId + "' in parents";
+      var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id,name)&orderBy=modifiedTime desc&pageSize=5";
+      var resp = await driveFetch(url);
+      var data = await resp.json();
+      return (data.files && data.files.length) ? data.files[0].id : "";
+    }
+
+    async function createFolder(name, parentId) {
+      var meta = { name: name, mimeType: "application/vnd.google-apps.folder" };
+      if (parentId) meta.parents = [parentId];
+      var resp = await driveFetch("https://www.googleapis.com/drive/v3/files?fields=id", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(meta)
+      });
+      var data = await resp.json();
+      return data.id;
+    }
+
+    async function resolveAudioFolders() {
+      if (drillsFolderId && inboxFolderId) return;
+      var rootId = await findFolder("road_to_B1", "");
+      if (!rootId) throw new Error("Could not find folder 'road_to_B1' in Google Drive.");
+      var audioId = await findFolder("audio", rootId);
+      if (!audioId) audioId = await createFolder("audio", rootId);
+      drillsFolderId = await findFolder("drills", audioId);
+      if (!drillsFolderId) drillsFolderId = await createFolder("drills", audioId);
+      inboxFolderId = await findFolder("inbox", audioId);
+      if (!inboxFolderId) inboxFolderId = await createFolder("inbox", audioId);
+    }
+
+    async function listDriveDrills() {
+      driveStatus.textContent = "Loading drills from road_to_B1/audio/drills/...";
+      await resolveAudioFolders();
+      var q = "'" + drillsFolderId + "' in parents and name contains '.duet.json' and trashed = false";
+      var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime desc&pageSize=20";
+      var resp = await driveFetch(url);
+      var data = await resp.json();
+      var files = data.files || [];
+
+      driveDrillsEl.innerHTML = "";
+      if (!files.length) {
+        driveStatus.textContent = "Connected! No .duet.json files found in road_to_B1/audio/drills/ yet.";
+        driveDrillsEl.classList.add("hidden");
+        return;
+      }
+
+      driveStatus.textContent = "Connected — tap a drill to load:";
+      files.forEach(function(f, idx) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "drill-item";
+        var kb = f.size ? Math.round(parseInt(f.size, 10) / 1024) + " KB" : "";
+        var dt = f.modifiedTime ? f.modifiedTime.slice(0, 10) : "";
+        btn.innerHTML = '<div class="drill-item-name"></div><div class="drill-item-meta"></div>';
+        btn.querySelector(".drill-item-name").textContent = f.name.replace(/\.duet\.json$/, "");
+        btn.querySelector(".drill-item-meta").textContent = [dt, kb].filter(Boolean).join(" \u00b7 ");
+        btn.addEventListener("click", function() {
+          loadDrillFromDrive(f.id, f.name, btn);
+        });
+        driveDrillsEl.appendChild(btn);
+        if (idx === 0 && !bundle) {
+          // Auto-select newest drill for 1-tap walking start
+          loadDrillFromDrive(f.id, f.name, btn);
+        }
+      });
+      driveDrillsEl.classList.remove("hidden");
+    }
+
+    async function loadDrillFromDrive(fileId, fileName, btnEl) {
+      try {
+        driveStatus.textContent = "Downloading " + fileName + "...";
+        var resp = await driveFetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media");
+        var parsed = await resp.json();
+        applyLoadedBundle(parsed, fileName);
+        Array.prototype.forEach.call(driveDrillsEl.querySelectorAll(".drill-item"), function(el) {
+          el.classList.remove("selected");
+        });
+        if (btnEl) btnEl.classList.add("selected");
+        driveStatus.textContent = "Ready: " + (parsed.title || fileName);
+      } catch (err) {
+        driveStatus.textContent = "Error loading drill: " + err.message;
+      }
+    }
+
+    async function uploadBlobToDrive(blob, filename, mimeType) {
+      await resolveAudioFolders();
+      var boundary = "-------dutchDuet" + Math.random().toString(36).slice(2);
+      var meta = JSON.stringify({ name: filename, parents: [inboxFolderId] });
+      var part1 = "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + meta + "\r\n";
+      var part2 = "--" + boundary + "\r\nContent-Type: " + mimeType + "\r\n\r\n";
+      var part3 = "\r\n--" + boundary + "--";
+      var body = new Blob([part1, part2, blob, part3], { type: "multipart/related; boundary=" + boundary });
+
+      var resp = await driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name", {
+        method: "POST",
+        headers: { "Content-Type": "multipart/related; boundary=" + boundary },
+        body: body
+      });
+      return resp.json();
+    }
+
+    async function connectDrive(interactive) {
+      try {
+        driveStatus.textContent = "Connecting to Google Drive...";
+        await ensureToken(interactive);
+        driveConnectBtn.classList.add("hidden");
+        driveRefreshBtn.classList.remove("hidden");
+        await listDriveDrills();
+      } catch (err) {
+        driveStatus.textContent = err.message;
+      }
+    }
+
+    driveConnectBtn.addEventListener("click", function() { connectDrive(true); });
+    driveRefreshBtn.addEventListener("click", function() { listDriveDrills().catch(function(e) { driveStatus.textContent = e.message; }); });
+
+    function applyLoadedBundle(parsed, sourceName) {
+      if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) {
+        alert("Invalid .duet.json file (missing items).");
+        return;
+      }
+      bundle = parsed;
+      drillTitle.textContent = bundle.title || bundle.id || sourceName;
+      drillCount.textContent = bundle.items.length + " items";
+      drillKcs.textContent = bundle.focus_kcs && bundle.focus_kcs.length ? "Focus KCs: " + bundle.focus_kcs.join(", ") : "";
+      drillInfo.classList.remove("hidden");
+      updateStartLabel();
+    }
+
     fileInput.addEventListener("change", function(e) {
       var file = e.target.files && e.target.files[0];
       if (!file) return;
       var reader = new FileReader();
       reader.onload = function() {
         try {
-          var parsed = JSON.parse(String(reader.result));
-          if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) {
-            alert("Invalid .duet.json file (missing items).");
-            return;
-          }
-          bundle = parsed;
+          applyLoadedBundle(JSON.parse(String(reader.result)), file.name);
           fileLabelText.textContent = "Loaded: " + file.name;
-          drillTitle.textContent = bundle.title || bundle.id || file.name;
-          drillCount.textContent = bundle.items.length + " items";
-          var kcs = bundle.focus_kcs && bundle.focus_kcs.length ? "Focus KCs: " + bundle.focus_kcs.join(", ") : "";
-          drillKcs.textContent = kcs;
-          drillInfo.classList.remove("hidden");
-          updateStartLabel();
         } catch (err) {
           alert("Could not parse JSON: " + err.message);
         }
@@ -389,17 +707,12 @@
     }
 
     function releaseWakeLock() {
-      if (wakeLock) {
-        wakeLock.release().catch(function() {});
-        wakeLock = null;
-      }
+      if (wakeLock) { wakeLock.release().catch(function() {}); wakeLock = null; }
       wakeText.textContent = "";
     }
 
     document.addEventListener("visibilitychange", function() {
-      if (document.visibilityState === "visible" && running && !paused) {
-        acquireWakeLock();
-      }
+      if (document.visibilityState === "visible" && running && !paused) acquireWakeLock();
     });
 
     function playChime(freq, durSec) {
@@ -417,10 +730,7 @@
         mixGain.gain.setValueAtTime(0.65, now);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        if (mixDest) {
-          gain.connect(mixGain);
-          mixGain.connect(mixDest);
-        }
+        if (mixDest) { gain.connect(mixGain); mixGain.connect(mixDest); }
         osc.onended = function() { resolve(); };
         osc.start(now);
         osc.stop(now + durSec + 0.02);
@@ -428,8 +738,7 @@
     }
 
     async function playB64Clip(b64) {
-      var arr = b64ToArrayBuffer(b64);
-      var buf = await audioCtx.decodeAudioData(arr);
+      var buf = await audioCtx.decodeAudioData(b64ToArrayBuffer(b64));
       return new Promise(function(resolve) {
         if (stopRequested || skipRequested) { resolve(); return; }
         var src = audioCtx.createBufferSource();
@@ -445,10 +754,7 @@
           recGain.connect(mixDest);
         }
         activeSource = src;
-        src.onended = function() {
-          if (activeSource === src) activeSource = null;
-          resolve();
-        };
+        src.onended = function() { if (activeSource === src) activeSource = null; resolve(); };
         src.start(0);
       });
     }
@@ -458,11 +764,7 @@
         var elapsed = 0;
         var lastTs = performance.now();
         function tick(now) {
-          if (stopRequested || skipRequested) {
-            phaseBar.style.width = "100%";
-            resolve();
-            return;
-          }
+          if (stopRequested || skipRequested) { phaseBar.style.width = "100%"; resolve(); return; }
           var dt = (now - lastTs) / 1000;
           lastTs = now;
           if (!paused) {
@@ -470,10 +772,7 @@
             var pct = Math.min(100, (elapsed / seconds) * 100);
             phaseBar.style.width = pct.toFixed(1) + "%";
             timerText.textContent = Math.max(0, seconds - elapsed).toFixed(1) + "s";
-            if (elapsed >= seconds) {
-              resolve();
-              return;
-            }
+            if (elapsed >= seconds) { resolve(); return; }
           }
           requestAnimationFrame(tick);
         }
@@ -510,12 +809,7 @@
 
     function pickMimeType() {
       if (typeof MediaRecorder === "undefined") return "";
-      var candidates = [
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/mp4",
-        "audio/ogg;codecs=opus"
-      ];
+      var candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
       for (var i = 0; i < candidates.length; i++) {
         if (MediaRecorder.isTypeSupported(candidates[i])) return candidates[i];
       }
@@ -532,6 +826,30 @@
 
     function nowRelSec() {
       return Math.round(((performance.now() - sessionStartMs) / 1000) * 10) / 10;
+    }
+
+    async function doUploadToDrive() {
+      if (!recordedBlob || !lastAudioFilename) return;
+      uploadOk.classList.add("hidden");
+      uploadErr.classList.add("hidden");
+      driveUploadBtn.disabled = true;
+      driveUploadBtn.textContent = "Uploading to Drive...";
+      try {
+        await uploadBlobToDrive(recordedBlob, lastAudioFilename, recordedBlob.type || "audio/webm");
+        if (sessionLog && sessionLog.flagged_unsure_ids.length) {
+          var logName = lastAudioFilename.replace(/\.(webm|m4a)$/, "_log.json");
+          var logBlob = new Blob([JSON.stringify(sessionLog, null, 2)], { type: "application/json" });
+          await uploadBlobToDrive(logBlob, logName, "application/json");
+        }
+        uploadOk.textContent = "Uploaded to road_to_B1/audio/inbox/" + lastAudioFilename + " \u2713";
+        uploadOk.classList.remove("hidden");
+        driveUploadBtn.textContent = "Uploaded to Drive \u2713";
+      } catch (err) {
+        uploadErr.textContent = "Drive upload failed (" + err.message + "). Your recording is still safe below — tap retry when online, or download locally.";
+        uploadErr.classList.remove("hidden");
+        driveUploadBtn.disabled = false;
+        driveUploadBtn.textContent = "Retry Upload to Drive (audio/inbox/)";
+      }
     }
 
     async function startSession() {
@@ -552,11 +870,7 @@
       if (wantRec) {
         try {
           micStream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true
-            }
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
           });
           mixDest = audioCtx.createMediaStreamDestination();
           var micSrc = audioCtx.createMediaStreamSource(micStream);
@@ -571,9 +885,7 @@
           recMime = pickMimeType();
           var opts = recMime ? { mimeType: recMime, audioBitsPerSecond: 64000 } : {};
           recorder = new MediaRecorder(mixDest.stream, opts);
-          recorder.ondataavailable = function(ev) {
-            if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
-          };
+          recorder.ondataavailable = function(ev) { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
           recorder.start(1000);
           recPill.classList.remove("hidden");
           micMeterBox.classList.remove("hidden");
@@ -592,7 +904,6 @@
       paused = false;
       stopRequested = false;
       skipRequested = false;
-      currentIndex = 0;
       sessionStartMs = performance.now();
       sessionLog = {
         drill_id: bundle.id,
@@ -616,17 +927,9 @@
       var pace = parseFloat(paceRange.value);
       for (var i = 0; i < bundle.items.length; i++) {
         if (stopRequested) break;
-        currentIndex = i;
         skipRequested = false;
         var item = bundle.items[i];
-        var itemRecord = {
-          id: item.id,
-          en: item.en,
-          nl: item.nl,
-          kcs: item.kcs,
-          unsure: false,
-          t_start: nowRelSec()
-        };
+        var itemRecord = { id: item.id, en: item.en, nl: item.nl, kcs: item.kcs, unsure: false, t_start: nowRelSec() };
         sessionLog.items.push(itemRecord);
 
         progressPill.textContent = "Item " + (i + 1) + " / " + bundle.items.length;
@@ -642,14 +945,12 @@
           noteDisplay.classList.remove("hidden");
         }
 
-        // Beat 1: EN prompt
         await waitWhilePaused();
         if (stopRequested) break;
         setPhase("1. Listen EN", "pill-en", "#3b82f6");
         await playB64Clip(item.en_audio_b64);
         if (stopRequested || skipRequested) continue;
 
-        // Beat 2: Ding -> Learner's 1st Dutch attempt
         await waitWhilePaused();
         if (stopRequested) break;
         setPhase("2. Your Turn (NL)", "pill-try", "#22c55e");
@@ -659,7 +960,6 @@
         itemRecord.t_attempt_end = nowRelSec();
         if (stopRequested || skipRequested) continue;
 
-        // Beat 3: Native NL confirmation
         await waitWhilePaused();
         if (stopRequested) break;
         nlDisplay.classList.remove("hidden");
@@ -668,7 +968,6 @@
         await playB64Clip(item.nl_audio_b64);
         if (stopRequested || skipRequested) continue;
 
-        // Beat 4: Ding -> Shadow repeat
         await waitWhilePaused();
         if (stopRequested) break;
         setPhase("4. Shadow (NL)", "pill-shadow", "#f59e0b");
@@ -684,10 +983,7 @@
     async function finishSession() {
       running = false;
       if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
-      if (activeSource) {
-        try { activeSource.stop(); } catch (_) {}
-        activeSource = null;
-      }
+      if (activeSource) { try { activeSource.stop(); } catch (_) {} activeSource = null; }
       releaseWakeLock();
 
       if (recorder && recorder.state !== "inactive") {
@@ -698,27 +994,23 @@
         var finalMime = (recorder.mimeType || recMime || "audio/webm").split(";")[0];
         recordedBlob = new Blob(recChunks, { type: finalMime });
       }
-      if (micStream) {
-        micStream.getTracks().forEach(function(t) { t.stop(); });
-        micStream = null;
-      }
-      if (audioCtx) {
-        try { await audioCtx.close(); } catch (_) {}
-        audioCtx = null;
-      }
+      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; }
+      if (audioCtx) { try { await audioCtx.close(); } catch (_) {} audioCtx = null; }
 
       sessionLog.finished_at = new Date().toISOString();
       sessionLog.duration_s = nowRelSec();
 
       playPanel.classList.add("hidden");
       donePanel.classList.remove("hidden");
+      uploadOk.classList.add("hidden");
+      uploadErr.classList.add("hidden");
       doneMeta.textContent = sessionLog.items.length + " / " + bundle.items.length + " items";
       doneSummary.textContent = "Duration: " + Math.round(sessionLog.duration_s) + "s" +
         (recordedBlob ? " \u00b7 Audio ready (" + Math.round(recordedBlob.size / 1024) + " KB)" : " \u00b7 Listen-Only");
 
       var stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "");
       var ext = recordedBlob && recordedBlob.type.indexOf("mp4") !== -1 ? "m4a" : "webm";
-      var audioFilename = (bundle.id || "duet") + "_" + stamp + "." + ext;
+      lastAudioFilename = (bundle.id || "duet") + "_" + stamp + "." + ext;
 
       if (recordedBlob && recordedBlob.size > 0) {
         var url = URL.createObjectURL(recordedBlob);
@@ -728,21 +1020,27 @@
         downloadBtn.onclick = function() {
           var a = document.createElement("a");
           a.href = url;
-          a.download = audioFilename;
+          a.download = lastAudioFilename;
           a.click();
         };
 
-        var fileObj = new File([recordedBlob], audioFilename, { type: recordedBlob.type });
+        if (googleClientId) {
+          driveUploadBtn.classList.remove("hidden");
+          driveUploadBtn.disabled = false;
+          driveUploadBtn.textContent = "Upload to Drive (audio/inbox/)";
+          driveUploadBtn.onclick = doUploadToDrive;
+          if (accessToken && autouploadToggle.checked) {
+            doUploadToDrive();
+          }
+        } else {
+          driveUploadBtn.classList.add("hidden");
+        }
+
+        var fileObj = new File([recordedBlob], lastAudioFilename, { type: recordedBlob.type });
         if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
           shareBtn.classList.remove("hidden");
           shareBtn.onclick = async function() {
-            try {
-              await navigator.share({
-                files: [fileObj],
-                title: "Dutch Duet Recording",
-                text: "Save to road_to_B1/audio/inbox/"
-              });
-            } catch (_) {}
+            try { await navigator.share({ files: [fileObj], title: "Dutch Duet Recording" }); } catch (_) {}
           };
         } else {
           shareBtn.classList.add("hidden");
@@ -750,6 +1048,7 @@
       } else {
         playback.classList.add("hidden");
         downloadBtn.classList.add("hidden");
+        driveUploadBtn.classList.add("hidden");
         shareBtn.classList.add("hidden");
       }
 
@@ -804,17 +1103,13 @@
 
     skipBtn.addEventListener("click", function() {
       skipRequested = true;
-      if (activeSource) {
-        try { activeSource.stop(); } catch (_) {}
-      }
+      if (activeSource) { try { activeSource.stop(); } catch (_) {} }
     });
 
     stopBtn.addEventListener("click", function() {
       stopRequested = true;
       paused = false;
-      if (activeSource) {
-        try { activeSource.stop(); } catch (_) {}
-      }
+      if (activeSource) { try { activeSource.stop(); } catch (_) {} }
     });
 
     restartBtn.addEventListener("click", function() {
