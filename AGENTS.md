@@ -18,7 +18,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
 
 ### Tracked in Git (reusable tooling & agent configuration)
 - `AGENTS.md`, `README.md`, `research-grounding.md`, `.gitignore`, `.agents/skills/` — Agent rules, evidence-based pedagogical grounding, and reusable tutoring workflows.
-- `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, push/update/tag cards via AnkiConnect, adopt manually imported CSVs, and inspect deck/card review stats.
+- `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, install/update the rotating-sentence `Dutch Multi-Context` note type (`setup-multicontext`), push/update/tag cards via AnkiConnect, adopt manually imported CSVs, and inspect deck/card review stats.
 - `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text, with atomic writes, active Google Drive download waits, and `--if-unchanged <mtime_ns>` conflict checks), read `.docx` documents back (`read <in.docx>`, printing `[sync]` `mtime`/`mtime_ns` to `stderr`), and inspect Drive sync status (`check [path]`).
 - `scripts/dutch_tts.py` — Spoken Dutch TTS CLI using neural `edge-tts` (`nl-NL-FennaNeural` / `nl-NL-MaartenNeural`) with automatic offline fallback to macOS `Xander` (`nl_NL`).
 
@@ -30,19 +30,33 @@ All personal study records and generated content live inside `road_to_B1/` (note
 ## Anki Conventions
 
 - **Single deck**: All cards go into the configured deck in `road_to_B1/anki/config.json` (default: `Dutch`) and are organized using space-separated tags (e.g., `les1 perfectum irregular`).
-- **CSV format**: Always use Anki's Cloze CSV format:
-  ```csv
-  #separator:comma
-  #html:false
-  #notetype:Cloze
-  #tags column:3
-  ```
-  - Column 1 (`Text`): Natural spoken Dutch sentence with `{{c1::target::hint}}` (and optional `{{c2::...}}`). Quote fields containing commas. **Never spoil the answer in the hint**:
-    - For `hebben`/`zijn` auxiliary clozes, ALWAYS use the neutral hint `hebben / zijn` (never write `have`, `am`, `zijn`, `hebben`, `activity`, `destination`, or `change` in the front hint).
-    - For verb/participle clozes, use only a concise meaning cue (never include the Dutch infinitive or participle spelling like `(op-ge-staan)` or `(aan-ge-komen)` in the front hint).
-    - For word-order conjunction clozes (`want` vs `omdat`), use only `because` (never spoil `normal order` / `bijzin` in the front hint).
-  - Column 2 (`Back Extra`): Clear translation + concise Dutch grammar/usage explanation in parentheses (this is where all rule cues belong!).
-  - Column 3 (`Tags`): Space-separated lowercase tags starting with the lesson tag (`les1`, `les2`, etc.) followed by grammar/topic tags.
+- **CSV formats (2 supported note types)**:
+  1. **`Dutch Multi-Context` (preferred for reusable items/verbs & personal vocab — prevents phrase-memorization):**
+     ```csv
+     #separator:comma
+     #html:false
+     #notetype:Dutch Multi-Context
+     #tags column:10
+     ```
+     - Columns 1–3: `Item` (unique target word/chunk), `Meaning`, `GrammarNote`.
+     - Columns 4–9 (`S1`–`S6`): 2–6 short, natural, low-cue Dutch sentences (`sentence | translation | Dutch note | comma-separated categories`), using `[[answer::hint]]` blanks. FSRS tracks **1 card per item** while rotating randomly (without consecutive repeats) across the sentence pool on Anki Desktop and AnkiDroid via `sessionStorage`/`localStorage`.
+     - Column 10 (`Tags`): Space-separated lowercase/hierarchical tags (`les3 multicontext item::opzetten cat::separable cat::word-order`).
+  2. **Classic `Cloze` (for single targeted error fixes or contrastive drills):**
+     ```csv
+     #separator:comma
+     #html:false
+     #notetype:Cloze
+     #tags column:3
+     ```
+     - Column 1 (`Text`): Natural spoken Dutch sentence with `{{c1::target::hint}}` (and optional `{{c2::...}}`).
+     - Column 2 (`Back Extra`): Clear translation + concise Dutch grammar/usage explanation in parentheses.
+     - Column 3 (`Tags`): Space-separated lowercase tags starting with the lesson tag (`les1`, `les2`, etc.) followed by grammar/topic tags.
+  - **Shared non-spoiling hint rules (applies to BOTH formats)**:
+    - Quote CSV fields containing commas. Keep carrier sentences short and low-cue (avoid vivid giveaway story nouns).
+    - For `hebben`/`zijn` auxiliary blanks, ALWAYS use the neutral hint `hebben / zijn` (never write `have`, `am`, `zijn`, `hebben`, `activity`, `destination`, or `change` in the front hint).
+    - For verb/participle blanks, use only a concise meaning cue (never include the Dutch infinitive or participle spelling like `(op-ge-staan)` or `(aan-ge-komen)` in the front hint).
+    - For word-order conjunction blanks (`want` vs `omdat`), use only `because` (never spoil `normal order` / `bijzin` in the front hint).
+    - Never put grammar category pills on the card front (in `Dutch Multi-Context`, categories render on the Back only).
 - **No duplicates**:
   - Always run `python3 scripts/anki_sync.py validate` before pushing.
   - Never re-upload sets marked `"status": "already_synced"` in `road_to_B1/anki/manifest.json` (such as `dutch_week1_anki_cloze-v2.csv`) unless explicitly asked to update or adopt them.
@@ -64,8 +78,9 @@ All personal study records and generated content live inside `road_to_B1/` (note
 - **Confidence flags (`?`)**:
   - Invite Eduardo to add `?` after answers he was unsure about on worksheets and checkpoints.
   - Prioritize **unmarked errors** (high-confidence mistakes / fossilization risks) and **`?`-marked correct answers** (lucky guesses) for Anki cards and next-week spiral review.
-- **Granular mastery & held-out verification**:
+- **Granular mastery, communication-first prioritization & held-out verification**:
   - Track decision-level sub-skills in `road_to_B1/index.docx` using 4 states: `nieuw` → `met hulp` → `zelfstandig` → `beheerst`.
+  - **Prioritize conversational fluency over polish:** Not every KC carries equal weight. Focus drills, Anki cards, and `beheerst` gates on high-impact conversational KCs (verb placement/V2, *bijzin* & separable verbs, irregular verbs & tenses including imperfectum SoFTKeTCHuP, `hebben`/`zijn`, reflexives + fixed prepositions, active spoken vocab). Treat minor spelling typos and `de`/`het` gender slips as **low-priority polish**—note them lightly when helpful, never let them block mastery or dominate practice.
   - Only promote a sub-skill to `beheerst` after Eduardo passes a delayed, zero-hint **Zonder Hulp Checkpoint** (`road_to_B1/checkpoints/`).
   - Check `python3 scripts/anki_sync.py inspect --by-tag --struggling` when AnkiConnect is reachable to let real review telemetry guide spiral review.
 - Keep explanations concise, practical, and focused on natural spoken Dutch (avoid overly academic jargon when a clear rule + example works better).

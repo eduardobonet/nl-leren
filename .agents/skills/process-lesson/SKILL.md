@@ -56,20 +56,15 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
      - The week's grammar/vocab + 1–2 active watchlist/struggling-tag items.
      - Explicit coaching instructions: keep natural recasts for minor slips so conversation flows, **and** for the week's 2–3 focus patterns, pause briefly with a 1-shot hint (*"Probeer die zin met `omdat` nog één keer — waar komt het werkwoord?"*) so Eduardo self-corrects rather than only hearing the answer.
 
-5. **Create & validate Anki Cloze cards**
-   - Create `road_to_B1/anki/lesXX_<topic>.csv` using the project's standard Cloze CSV format:
-     ```csv
-     #separator:comma
-     #html:false
-     #notetype:Cloze
-     #tags column:3
-     ```
+5. **Create & validate Anki cards (`Dutch Multi-Context` or `Cloze`)**
+   - Create `road_to_B1/anki/lesXX_<topic>.csv`:
+     - Prefer **`#notetype:Dutch Multi-Context`** (`#tags column:10`, columns `Item,Meaning,GrammarNote,S1..S6,Tags`) for core reusable verbs, reflexive/separable chunks, and personal vocabulary—each item gets 4–6 short, low-cue rotating sentences (`sentence | translation | Dutch note | categories`) with `[[answer::hint]]` blanks so FSRS tracks the **item** without phrase-memorization.
+     - Use classic **`#notetype:Cloze`** (`#tags column:3`) for one-off contrastive drills or targeted worksheet error fixes.
    - Follow these card-quality rules:
-     - Natural, spoken Dutch sentences (15–30 cards per lesson, focused on active recall).
-     - Use `{{c1::target::hint}}` (and optional `{{c2::...}}` for paired grammar like auxiliary + participle or conjunction + verb order). **Never spoil the Dutch target or grammar rule in the front hint**: use neutral `hebben / zijn` for auxiliary choice/conjugation, plain meaning hints for verbs/vocab (no Dutch verb spelling like `(op-ge-staan)`), and put all grammar explanations in column 2 (`Back Extra`).
-     - Put clear translation + concise Dutch grammar cue in column 2.
+     - Natural, short, low-cue spoken Dutch sentences (avoid vivid giveaway nouns that act as sentence-memory crutches).
+     - **Never spoil the Dutch target or grammar rule in the front hint**: use neutral `hebben / zijn` for auxiliary choice/conjugation, plain meaning hints for verbs/vocab (no Dutch verb spelling like `(op-ge-staan)`), and keep all grammar explanations/category pills on the Back.
      - Quote any CSV field containing a comma.
-     - Tag with `lesX` plus consistent lowercase grammar/topic tags (e.g., `les2 separable bijzin signaalwoorden`) so `anki_sync.py inspect --by-tag` tracks mastery cleanly per skill.
+     - Tag with `lesX` plus consistent lowercase/hierarchical tags (e.g., `les3 multicontext item::opzetten cat::separable cat::word-order`) so `anki_sync.py inspect --by-tag` tracks mastery cleanly per item and per skill.
    - Register the new CSV in `road_to_B1/anki/manifest.json` with `"status": "pending"`.
    - Validate offline:
      ```bash

@@ -12,7 +12,7 @@ A structured tutoring workflow combining:
 - **Real tutor lessons & *Code+ Deel 3*** as the curriculum ground truth (`road_to_B1/lesXX/`).
 - **Worked → faded → interleaved worksheets** with ~30% spiral review (`process-lesson` skill).
 - **Hints-first, 2-step coaching** in chat, voice notes, and worksheet reviews (`dutch-practice` skill).
-- **Anki Cloze spaced retrieval** with non-spoiling hints and per-tag telemetry (`scripts/anki_sync.py inspect --by-tag`).
+- **Anki spaced retrieval (`Dutch Multi-Context` + `Cloze`)** with rotating 4–6 low-cue sentence pools per item, non-spoiling hints, and per-tag telemetry (`scripts/anki_sync.py inspect --by-tag`).
 - **ShadowBox ("Kies & Leg uit")** decision-point judgment drills on recurring traps (`Aandachtspunten & Lastige Gevallen`).
 - **Delayed, zero-hint "Zonder Hulp" checkpoints** (`road_to_B1/checkpoints/`) as the gate for marking sub-skills `beheerst` in `road_to_B1/index.docx`.
 
@@ -39,6 +39,12 @@ Each claim has an ID. The verification status is in the last section.
   Source: Rohrer, D., & Taylor, K. (2007). The shuffling of mathematics problems improves learning. *Instructional Science*, 35(6), 481–498. https://doi.org/10.1007/s11251-007-9015-8
 - **C7.** Novices learn better from worked examples than from unaided problem solving. Fading the worked steps helps the move to independent problem solving.
   Sources: Sweller, J., & Cooper, G. A. (1985). The use of worked examples as a substitute for problem solving in learning algebra. *Cognition and Instruction*, 2(1), 59–89. https://doi.org/10.1207/s1532690xci0201_3. Renkl, A., & Atkinson, R. K. (2003). Structuring the transition from example study to problem solving in cognitive skill acquisition: A cognitive load perspective. *Educational Psychologist*, 38(1), 15–22. https://doi.org/10.1207/S15326985EP3801_3
+- **C15.** Memory retrieval depends on overlap with cues present during encoding (encoding specificity); repeating a word in a single frozen sentence binds recall to that surface phrase rather than the word itself.
+  Source: Tulving, E., & Thomson, D. M. (1973). Encoding specificity and retrieval processes in episodic memory. *Psychological Review*, 80(5), 352–373. https://doi.org/10.1037/h0020071
+- **C16.** Exposing adult learners to words across varied linguistic contexts produces better abstraction and generalization of word meaning than equivalent repetitions of the same context.
+  Sources: Bolger, D. J., Balass, M., Landen, E., & Perfetti, C. A. (2008). Context variation and definitions in learning the meanings of words: An instance-based learning approach. *Discourse Processes*, 45(2), 122–159. https://doi.org/10.1080/01638530701792826. Pagán, A., & Nation, K. (2019). Learning words via reading: Contextual diversity, spacing, and retrieval effects in adults. *Cognitive Science*, 43(1), e12705. https://doi.org/10.1111/cogs.12705
+- **C17.** Rich, informative sentence contexts aid immediate comprehension/guessing but can reduce retrieval effort and weaken long-term word retention compared with low-cue contexts that force active retrieval.
+  Sources: van den Broek, G. S. E., Takashima, A., Segers, E., & Verhoeven, L. (2018). Contextual richness and word learning: Context enhances comprehension but retrieval enhances retention. *Language Learning*, 68(2), 546–585. https://doi.org/10.1111/lang.12285. Mondria, J.-A., & Wit-de Boer, M. (1991). The effects of contextual richness on the guessability and the retention of words in a foreign language. *Applied Linguistics*, 12(3), 249–267. https://doi.org/10.1093/applin/12.3.249
 
 ### AI tutoring
 
@@ -70,6 +76,7 @@ Each claim has an ID. The verification status is in the last section.
 | 7 | **ShadowBox ("Kies & Leg uit") on tricky cases:** Curate real recurring traps (`Aandachtspunten & Lastige Gevallen`) into 3-option scenarios where the learner picks/ranks and explains *waarom* in Dutch. | C1, C2 | `process-lesson`, `dutch-practice`, `oefening_kies_en_leg_uit.docx` |
 | 8 | **Lightweight confidence calibration (`?`):** Mark uncertain answers with `?` so unmarked errors (fossilization risks) and lucky guesses are prioritized for Anki and spiral review. *(Kept minimal given weaker evidence.)* | C13 *(weak: correlational self-reports)* | `AGENTS.md`, worksheets & checkpoints |
 | 9 | **Held-out unaided verification:** Gate `beheerst` on delayed, zero-hint **"Zonder Hulp" checkpoints** covering unseen items from 1–3 weeks earlier. | C11, C12 | `road_to_B1/checkpoints/`, `dutch-practice`, `road_to_B1/index.docx` |
+| 10 | **Item-level rotating low-cue contexts:** Use `Dutch Multi-Context` notes (1 card per item rotating across 4–6 short, low-cue sentences without consecutive repeats) so FSRS tracks the item rather than a memorized carrier phrase. | C5, C15, C16, C17 | `scripts/anki_sync.py` (`Dutch Multi-Context`), `AGENTS.md`, `process-lesson` |
 
 ## Limits of the Evidence
 
@@ -99,3 +106,6 @@ Each claim was verified against its primary source on 2026-12-01 (with additiona
 | C12 | Corrected | 17 percentage points (50% vs. 67%); subgroup analysis from small groups; preprint. |
 | C13 | Corrected | Self-reported and correlational (CHI '25). |
 | C14 | Corrected | Khan Academy blog post + LearnLM preprint. |
+| C15 | Confirmed | Tulving & Thomson (1973), *Psychological Review*. |
+| C16 | Confirmed | Bolger et al. (2008), *Discourse Processes*; Pagán & Nation (2019), *Cognitive Science* (adults). |
+| C17 | Confirmed | van den Broek et al. (2018), *Language Learning*; Mondria & Wit-de Boer (1991), *Applied Linguistics*. |

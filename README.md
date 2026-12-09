@@ -78,8 +78,9 @@ python3 scripts/dutch_tts.py "Ik ben gisteren naar de winkel gefietst." --voice 
 ```bash
 python3 scripts/anki_sync.py status
 python3 scripts/anki_sync.py validate
-python3 scripts/anki_sync.py push road_to_B1/anki/les01_perfectum.csv --dry-run
-python3 scripts/anki_sync.py push road_to_B1/anki/les01_perfectum.csv
+python3 scripts/anki_sync.py setup-multicontext      # install/update rotating-sentence note type (Anki Desktop & AnkiDroid)
+python3 scripts/anki_sync.py push road_to_B1/anki/pilot_multicontext.csv --dry-run
+python3 scripts/anki_sync.py push road_to_B1/anki/pilot_multicontext.csv
 python3 scripts/anki_sync.py adopt road_to_B1/anki/dutch_week1_anki_cloze-v2.csv
 python3 scripts/anki_sync.py inspect --struggling
 python3 scripts/anki_sync.py inspect --by-tag --struggling

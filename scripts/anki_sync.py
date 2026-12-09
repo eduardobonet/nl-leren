@@ -25,6 +25,379 @@ CONFIG_PATH = ANKI_DIR / "config.json"
 MANIFEST_PATH = ANKI_DIR / "manifest.json"
 
 CLOZE_RE = re.compile(r"\{\{c(\d+)::([^}]+)\}\}")
+BLANK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
+
+MULTICONTEXT_NOTETYPE = "Dutch Multi-Context"
+MULTICONTEXT_FIELDS = [
+    "Item",
+    "Meaning",
+    "GrammarNote",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+]
+MULTICONTEXT_CARD_NAME = "Multi-Context Recall"
+
+MULTICONTEXT_CSS = """\
+.card {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 20px;
+  line-height: 1.5;
+  text-align: left;
+  color: #1f2937;
+  background-color: #ffffff;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.dmc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.dmc-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  background: #f3f4f6;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.dmc-cat {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.dmc-sentence {
+  font-size: 22px;
+  line-height: 1.55;
+  margin: 8px 0 14px 0;
+}
+.dmc-blank {
+  display: inline-block;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border-bottom: 2px solid #3b82f6;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.dmc-answer {
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-radius: 4px;
+  padding: 0 5px;
+}
+.dmc-translation {
+  font-size: 17px;
+  color: #374151;
+  margin-bottom: 8px;
+}
+.dmc-note {
+  font-size: 15px;
+  color: #4b5563;
+  background: #f9fafb;
+  border-left: 3px solid #3b82f6;
+  padding: 8px 12px;
+  border-radius: 0 6px 6px 0;
+  margin: 10px 0 14px 0;
+}
+.dmc-hr {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 14px 0;
+}
+.dmc-item-box {
+  font-size: 15px;
+  color: #374151;
+}
+.dmc-item-head {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.dmc-item-grammar {
+  font-size: 14px;
+  color: #6b7280;
+}
+.dmc-others {
+  margin-top: 14px;
+  font-size: 14px;
+  color: #4b5563;
+}
+.dmc-others summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #2563eb;
+  padding: 4px 0;
+}
+.dmc-other-list {
+  list-style: none;
+  padding: 6px 0 0 0;
+  margin: 0;
+}
+.dmc-other-list li {
+  padding: 8px 10px;
+  margin-top: 6px;
+  background: #f9fafb;
+  border-radius: 6px;
+}
+.dmc-other-nl {
+  color: #1f2937;
+  margin-bottom: 2px;
+}
+.dmc-other-en {
+  font-size: 13px;
+  color: #6b7280;
+}
+.nightMode .card, .night_mode .card, .card.nightMode, .card.night_mode {
+  color: #f3f4f6;
+  background-color: #18181b;
+}
+.nightMode .dmc-badge, .night_mode .dmc-badge {
+  color: #d1d5db;
+  background: #27272a;
+}
+.nightMode .dmc-cat, .night_mode .dmc-cat {
+  color: #93c5fd;
+  background: #1e3a5f;
+}
+.nightMode .dmc-blank, .night_mode .dmc-blank {
+  color: #93c5fd;
+  background: #1e3a5f;
+  border-bottom-color: #60a5fa;
+}
+.nightMode .dmc-answer, .night_mode .dmc-answer {
+  color: #bfdbfe;
+  background: #1e3a8a;
+}
+.nightMode .dmc-translation, .night_mode .dmc-translation,
+.nightMode .dmc-item-box, .night_mode .dmc-item-box,
+.nightMode .dmc-other-nl, .night_mode .dmc-other-nl {
+  color: #e5e7eb;
+}
+.nightMode .dmc-note, .night_mode .dmc-note,
+.nightMode .dmc-other-list li, .night_mode .dmc-other-list li {
+  color: #d1d5db;
+  background: #27272a;
+}
+.nightMode .dmc-hr, .night_mode .dmc-hr {
+  border-top-color: #3f3f46;
+}
+.nightMode .dmc-item-grammar, .night_mode .dmc-item-grammar,
+.nightMode .dmc-other-en, .night_mode .dmc-other-en {
+  color: #9ca3af;
+}
+.nightMode .dmc-others summary, .night_mode .dmc-others summary {
+  color: #60a5fa;
+}
+"""
+
+MULTICONTEXT_FRONT = """\
+<div id="dmc-item" style="display:none">{{Item}}</div>
+<div id="dmc-pool" style="display:none">
+  <div class="dmc-slot">{{S1}}</div>
+  <div class="dmc-slot">{{S2}}</div>
+  <div class="dmc-slot">{{S3}}</div>
+  <div class="dmc-slot">{{S4}}</div>
+  <div class="dmc-slot">{{S5}}</div>
+  <div class="dmc-slot">{{S6}}</div>
+</div>
+
+<div class="dmc-meta">
+  <span id="dmc-counter" class="dmc-badge"></span>
+</div>
+<div id="dmc-front-sentence" class="dmc-sentence"></div>
+
+<script>
+(function() {
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function renderMasked(raw) {
+    return esc(raw).replace(/\\[\\[([^\\[\\]]+)\\]\\]/g, function(_, inner) {
+      var parts = inner.split("::");
+      var hint = parts.length > 1 && parts[1].trim() ? parts[1].trim() : "...";
+      return '<span class="dmc-blank">[' + hint + ']</span>';
+    });
+  }
+  var itemEl = document.getElementById("dmc-item");
+  var item = itemEl ? itemEl.textContent.trim() : "default";
+  var key = "dmc_" + item;
+  var slots = document.querySelectorAll("#dmc-pool .dmc-slot");
+  var pool = [];
+  for (var i = 0; i < slots.length; i++) {
+    var txt = slots[i].textContent.trim();
+    if (txt) pool.push(txt);
+  }
+  var out = document.getElementById("dmc-front-sentence");
+  var badge = document.getElementById("dmc-counter");
+  if (!pool.length) {
+    if (out) out.textContent = "(Geen zinnen in deze kaart)";
+    return;
+  }
+  var lastIdx = -1;
+  try {
+    var storedLast = localStorage.getItem(key + "_last");
+    if (storedLast !== null) lastIdx = parseInt(storedLast, 10);
+  } catch (e) {}
+  var idx = 0;
+  if (pool.length === 1) {
+    idx = 0;
+  } else if (lastIdx >= 0 && lastIdx < pool.length) {
+    var pick = Math.floor(Math.random() * (pool.length - 1));
+    idx = pick >= lastIdx ? pick + 1 : pick;
+  } else {
+    idx = Math.floor(Math.random() * pool.length);
+  }
+  try { sessionStorage.setItem(key, String(idx)); } catch (e) {}
+  try { localStorage.setItem(key + "_last", String(idx)); } catch (e) {}
+  window.__dmcState = window.__dmcState || {};
+  window.__dmcState[key] = idx;
+
+  var parts = pool[idx].split("|");
+  var sentence = (parts[0] || "").trim();
+  if (badge) badge.textContent = "Context " + (idx + 1) + " / " + pool.length;
+  if (out) out.innerHTML = renderMasked(sentence);
+})();
+</script>
+"""
+
+MULTICONTEXT_BACK = """\
+<div id="dmc-item" style="display:none">{{Item}}</div>
+<div id="dmc-pool" style="display:none">
+  <div class="dmc-slot">{{S1}}</div>
+  <div class="dmc-slot">{{S2}}</div>
+  <div class="dmc-slot">{{S3}}</div>
+  <div class="dmc-slot">{{S4}}</div>
+  <div class="dmc-slot">{{S5}}</div>
+  <div class="dmc-slot">{{S6}}</div>
+</div>
+
+<div id="dmc-back-meta" class="dmc-meta"></div>
+<div id="dmc-back-sentence" class="dmc-sentence"></div>
+<div id="dmc-back-translation" class="dmc-translation"></div>
+<div id="dmc-back-note" class="dmc-note"></div>
+
+<hr class="dmc-hr">
+<div class="dmc-item-box">
+  <div class="dmc-item-head"><strong>{{Item}}</strong> &mdash; {{Meaning}}</div>
+  <div class="dmc-item-grammar">{{GrammarNote}}</div>
+</div>
+
+<details id="dmc-others-wrap" class="dmc-others" style="display:none">
+  <summary id="dmc-others-summary"></summary>
+  <ul id="dmc-other-list" class="dmc-other-list"></ul>
+</details>
+
+<script>
+(function() {
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function renderRevealed(raw) {
+    return esc(raw).replace(/\\[\\[([^\\[\\]]+)\\]\\]/g, function(_, inner) {
+      var answer = inner.split("::")[0].trim();
+      return '<span class="dmc-answer">' + answer + '</span>';
+    });
+  }
+  function parseEntry(raw) {
+    var parts = raw.split("|");
+    var cats = [];
+    if (parts[3]) {
+      var rawCats = parts[3].split(",");
+      for (var c = 0; c < rawCats.length; c++) {
+        var t = rawCats[c].trim();
+        if (t) cats.push(t);
+      }
+    }
+    return {
+      sentence: (parts[0] || "").trim(),
+      translation: (parts[1] || "").trim(),
+      note: (parts[2] || "").trim(),
+      cats: cats
+    };
+  }
+  var itemEl = document.getElementById("dmc-item");
+  var item = itemEl ? itemEl.textContent.trim() : "default";
+  var key = "dmc_" + item;
+  var slots = document.querySelectorAll("#dmc-pool .dmc-slot");
+  var pool = [];
+  for (var i = 0; i < slots.length; i++) {
+    var txt = slots[i].textContent.trim();
+    if (txt) pool.push(txt);
+  }
+  if (!pool.length) return;
+
+  var idx = null;
+  try {
+    var s = sessionStorage.getItem(key);
+    if (s !== null) idx = parseInt(s, 10);
+  } catch (e) {}
+  if ((idx === null || isNaN(idx)) && window.__dmcState && typeof window.__dmcState[key] === "number") {
+    idx = window.__dmcState[key];
+  }
+  if (idx === null || isNaN(idx) || idx < 0 || idx >= pool.length) {
+    idx = 0;
+  }
+
+  var cur = parseEntry(pool[idx]);
+  var metaEl = document.getElementById("dmc-back-meta");
+  if (metaEl) {
+    var metaHtml = '<span class="dmc-badge">Context ' + (idx + 1) + ' / ' + pool.length + '</span>';
+    for (var j = 0; j < cur.cats.length; j++) {
+      metaHtml += '<span class="dmc-cat">' + esc(cur.cats[j]) + '</span>';
+    }
+    metaEl.innerHTML = metaHtml;
+  }
+  var sentEl = document.getElementById("dmc-back-sentence");
+  if (sentEl) sentEl.innerHTML = renderRevealed(cur.sentence);
+  var transEl = document.getElementById("dmc-back-translation");
+  if (transEl) transEl.textContent = cur.translation;
+  var noteEl = document.getElementById("dmc-back-note");
+  if (noteEl) {
+    if (cur.note) {
+      noteEl.textContent = cur.note;
+    } else {
+      noteEl.style.display = "none";
+    }
+  }
+
+  if (pool.length > 1) {
+    var wrap = document.getElementById("dmc-others-wrap");
+    var sum = document.getElementById("dmc-others-summary");
+    var ul = document.getElementById("dmc-other-list");
+    if (wrap && sum && ul) {
+      sum.textContent = "Andere contexten (" + (pool.length - 1) + ")";
+      var html = "";
+      for (var k = 0; k < pool.length; k++) {
+        if (k === idx) continue;
+        var o = parseEntry(pool[k]);
+        var pills = "";
+        for (var m = 0; m < o.cats.length; m++) {
+          pills += ' <span class="dmc-cat">' + esc(o.cats[m]) + '</span>';
+        }
+        html += '<li><div class="dmc-other-nl">' + renderRevealed(o.sentence) + pills + '</div>';
+        if (o.translation) html += '<div class="dmc-other-en">' + esc(o.translation) + '</div>';
+        html += '</li>';
+      }
+      ul.innerHTML = html;
+      wrap.style.display = "block";
+    }
+  }
+})();
+</script>
+"""
 
 
 class AnkiConnectError(RuntimeError):
@@ -106,8 +479,17 @@ def sentence_key(text: str) -> str:
     return "s:" + hashlib.sha1(plain_sentence(text).encode("utf-8")).hexdigest()[:12]
 
 
+def item_key(item: str) -> str:
+    normalized = " ".join(item.strip().lower().split())
+    return "item:" + hashlib.sha1(normalized.encode("utf-8")).hexdigest()[:12]
+
+
+def is_multicontext_notetype(notetype: str) -> bool:
+    return notetype.strip().lower() == MULTICONTEXT_NOTETYPE.lower()
+
+
 def parse_anki_csv(path: Path) -> tuple[dict[str, str], list[dict[str, Any]]]:
-    """Parse an Anki Cloze CSV with #header directives."""
+    """Parse an Anki CSV (Cloze or Dutch Multi-Context) with #header directives."""
     headers: dict[str, str] = {}
     data_lines: list[tuple[int, str]] = []
 
@@ -125,25 +507,43 @@ def parse_anki_csv(path: Path) -> tuple[dict[str, str], list[dict[str, Any]]]:
 
     sep_map = {"comma": ",", "tab": "\t", "semicolon": ";"}
     delimiter = sep_map.get(headers.get("separator", "comma").lower(), ",")
+    notetype = headers.get("notetype", "")
 
     cards: list[dict[str, Any]] = []
     for line_no, raw in data_lines:
         row = next(csv.reader([raw], delimiter=delimiter))
-        cards.append(
-            {
-                "line": line_no,
-                "raw_cols": row,
-                "text": row[0].strip() if len(row) > 0 else "",
-                "extra": row[1].strip() if len(row) > 1 else "",
-                "tags": row[2].strip().split() if len(row) > 2 else [],
-            }
-        )
+        if is_multicontext_notetype(notetype):
+            slots = [row[i].strip() if len(row) > i else "" for i in range(3, 9)]
+            cards.append(
+                {
+                    "line": line_no,
+                    "kind": "multicontext",
+                    "raw_cols": row,
+                    "item": row[0].strip() if len(row) > 0 else "",
+                    "meaning": row[1].strip() if len(row) > 1 else "",
+                    "grammar_note": row[2].strip() if len(row) > 2 else "",
+                    "slots": slots,
+                    "tags": row[9].strip().split() if len(row) > 9 else [],
+                }
+            )
+        else:
+            cards.append(
+                {
+                    "line": line_no,
+                    "kind": "cloze",
+                    "raw_cols": row,
+                    "text": row[0].strip() if len(row) > 0 else "",
+                    "extra": row[1].strip() if len(row) > 1 else "",
+                    "tags": row[2].strip().split() if len(row) > 2 else [],
+                }
+            )
     return headers, cards
 
 
 def validate_csv_files(paths: list[Path]) -> tuple[bool, list[str]]:
     errors: list[str] = []
     seen_texts: dict[str, str] = {}
+    seen_items: dict[str, str] = {}
 
     for path in paths:
         if not path.exists():
@@ -151,42 +551,155 @@ def validate_csv_files(paths: list[Path]) -> tuple[bool, list[str]]:
             continue
 
         headers, cards = parse_anki_csv(path)
-        if headers.get("notetype", "").lower() != "cloze":
-            errors.append(f"{path}: missing or invalid '#notetype:Cloze' header")
-        if headers.get("tags column") != "3":
-            errors.append(f"{path}: missing or invalid '#tags column:3' header")
+        notetype = headers.get("notetype", "")
         if not cards:
             errors.append(f"{path}: contains no cards")
 
-        for card in cards:
-            loc = f"{path.name}:{card['line']}"
-            if len(card["raw_cols"]) != 3:
-                errors.append(f"{loc}: expected 3 columns, got {len(card['raw_cols'])}")
-                continue
-            text = card["text"]
-            extra = card["extra"]
-            tags = card["tags"]
+        if is_multicontext_notetype(notetype):
+            if headers.get("tags column") != "10":
+                errors.append(f"{path}: missing or invalid '#tags column:10' header")
 
-            if not text:
-                errors.append(f"{loc}: empty Text (column 1)")
-            if not extra:
-                errors.append(f"{loc}: empty Back Extra (column 2)")
-            if not tags:
-                errors.append(f"{loc}: missing tags (column 3)")
+            for card in cards:
+                loc = f"{path.name}:{card['line']}"
+                if len(card["raw_cols"]) != 10:
+                    errors.append(f"{loc}: expected 10 columns, got {len(card['raw_cols'])}")
+                    continue
+                item = card["item"]
+                meaning = card["meaning"]
+                grammar_note = card["grammar_note"]
+                slots = card["slots"]
+                tags = card["tags"]
 
-            matches = CLOZE_RE.findall(text)
-            if not matches:
-                errors.append(f"{loc}: no valid {{c1::...}} cloze deletion found")
-            if text.count("{{") != text.count("}}"):
-                errors.append(f"{loc}: unbalanced '{{{{' / '}}}}' braces")
+                if not item:
+                    errors.append(f"{loc}: empty Item (column 1)")
+                if not meaning:
+                    errors.append(f"{loc}: empty Meaning (column 2)")
+                if not grammar_note:
+                    errors.append(f"{loc}: empty GrammarNote (column 3)")
+                if not tags:
+                    errors.append(f"{loc}: missing tags (column 10)")
 
-            norm = " ".join(text.lower().split())
-            if norm in seen_texts:
-                errors.append(f"{loc}: duplicate card text (also in {seen_texts[norm]})")
-            else:
-                seen_texts[norm] = loc
+                non_empty_slots = [(idx + 1, s) for idx, s in enumerate(slots) if s]
+                if len(non_empty_slots) < 2:
+                    errors.append(
+                        f"{loc}: multi-context item needs at least 2 sentences in S1..S6 (got {len(non_empty_slots)})"
+                    )
+
+                for slot_num, slot_val in non_empty_slots:
+                    parts = [p.strip() for p in slot_val.split("|")]
+                    if len(parts) not in (3, 4):
+                        errors.append(
+                            f"{loc} (S{slot_num}): expected 'sentence | translation | note [| categories]' (3-4 pipe parts, got {len(parts)})"
+                        )
+                        continue
+                    sent, trans, note = parts[0], parts[1], parts[2]
+                    if not sent:
+                        errors.append(f"{loc} (S{slot_num}): empty sentence")
+                    if not trans:
+                        errors.append(f"{loc} (S{slot_num}): empty translation")
+                    if not note:
+                        errors.append(f"{loc} (S{slot_num}): empty grammar/usage note")
+                    if not BLANK_RE.findall(sent):
+                        errors.append(f"{loc} (S{slot_num}): no valid [[answer::hint]] blank found")
+                    if sent.count("[[") != sent.count("]]"):
+                        errors.append(f"{loc} (S{slot_num}): unbalanced '[[' / ']]' brackets")
+
+                norm_item = " ".join(item.lower().split())
+                if norm_item:
+                    if norm_item in seen_items:
+                        errors.append(f"{loc}: duplicate Item '{item}' (also in {seen_items[norm_item]})")
+                    else:
+                        seen_items[norm_item] = loc
+        else:
+            if notetype.lower() != "cloze":
+                errors.append(
+                    f"{path}: missing or invalid '#notetype:Cloze' or '#notetype:{MULTICONTEXT_NOTETYPE}' header"
+                )
+            if headers.get("tags column") != "3":
+                errors.append(f"{path}: missing or invalid '#tags column:3' header")
+
+            for card in cards:
+                loc = f"{path.name}:{card['line']}"
+                if len(card["raw_cols"]) != 3:
+                    errors.append(f"{loc}: expected 3 columns, got {len(card['raw_cols'])}")
+                    continue
+                text = card["text"]
+                extra = card["extra"]
+                tags = card["tags"]
+
+                if not text:
+                    errors.append(f"{loc}: empty Text (column 1)")
+                if not extra:
+                    errors.append(f"{loc}: empty Back Extra (column 2)")
+                if not tags:
+                    errors.append(f"{loc}: missing tags (column 3)")
+
+                matches = CLOZE_RE.findall(text)
+                if not matches:
+                    errors.append(f"{loc}: no valid {{c1::...}} cloze deletion found")
+                if text.count("{{") != text.count("}}"):
+                    errors.append(f"{loc}: unbalanced '{{{{' / '}}}}' braces")
+
+                norm = " ".join(text.lower().split())
+                if norm in seen_texts:
+                    errors.append(f"{loc}: duplicate card text (also in {seen_texts[norm]})")
+                else:
+                    seen_texts[norm] = loc
 
     return (len(errors) == 0), errors
+
+
+def ensure_multicontext_model(update_existing: bool = False) -> str:
+    """Create (or optionally update templates/CSS of) the Dutch Multi-Context note type."""
+    models = anki_invoke("modelNames") or []
+    templates = {
+        MULTICONTEXT_CARD_NAME: {
+            "Front": MULTICONTEXT_FRONT,
+            "Back": MULTICONTEXT_BACK,
+        }
+    }
+    if MULTICONTEXT_NOTETYPE not in models:
+        anki_invoke(
+            "createModel",
+            {
+                "modelName": MULTICONTEXT_NOTETYPE,
+                "inOrderFields": MULTICONTEXT_FIELDS,
+                "css": MULTICONTEXT_CSS,
+                "isCloze": False,
+                "cardTemplates": [
+                    {
+                        "Name": MULTICONTEXT_CARD_NAME,
+                        "Front": MULTICONTEXT_FRONT,
+                        "Back": MULTICONTEXT_BACK,
+                    }
+                ],
+            },
+        )
+        return "created"
+
+    if update_existing:
+        anki_invoke(
+            "updateModelTemplates",
+            {"model": {"name": MULTICONTEXT_NOTETYPE, "templates": templates}},
+        )
+        anki_invoke(
+            "updateModelStyling",
+            {"model": {"name": MULTICONTEXT_NOTETYPE, "css": MULTICONTEXT_CSS}},
+        )
+        return "updated"
+
+    return "exists"
+
+
+def multicontext_fields_for_card(card: dict[str, Any]) -> dict[str, str]:
+    fields = {
+        "Item": card["item"],
+        "Meaning": card["meaning"],
+        "GrammarNote": card["grammar_note"],
+    }
+    for idx in range(6):
+        fields[f"S{idx + 1}"] = card["slots"][idx]
+    return fields
 
 
 def resolve_cloze_fields(notetype: str) -> tuple[str, str]:
@@ -204,17 +717,24 @@ def resolve_cloze_fields(notetype: str) -> tuple[str, str]:
     return text_field, extra_field
 
 
-def find_existing_note_id(text: str, text_field: str) -> int | None:
-    """Search Anki for an existing note with exact matching Text field."""
-    escaped = text.replace("\\", "\\\\").replace('"', '\\"')
-    query = f'"{text_field}:{escaped}"'
+def find_existing_note_id(
+    value: str,
+    field_name: str,
+    model_name: str | None = None,
+) -> int | None:
+    """Search Anki for an existing note with exact matching field value."""
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    query = f'"{field_name}:{escaped}"'
+    if model_name:
+        escaped_model = model_name.replace("\\", "\\\\").replace('"', '\\"')
+        query = f'note:"{escaped_model}" {query}'
     ids = anki_invoke("findNotes", {"query": query})
     if not ids:
         return None
     infos = anki_invoke("notesInfo", {"notes": ids})
     for info in infos:
-        field_val = info.get("fields", {}).get(text_field, {}).get("value", "")
-        if field_val.strip() == text.strip():
+        field_val = info.get("fields", {}).get(field_name, {}).get("value", "")
+        if field_val.strip() == value.strip():
             return int(info["noteId"])
     return None
 
@@ -261,15 +781,28 @@ def cmd_status(_args: argparse.Namespace) -> int:
     try:
         version = anki_invoke("version")
         decks = anki_invoke("deckNames")
+        models = anki_invoke("modelNames") or []
         text_field, extra_field = resolve_cloze_fields(cfg["notetype"])
         print(f"  Connected! AnkiConnect v{version}")
         print(f"  Cloze fields: {text_field!r}, {extra_field!r}")
+        print(f"  '{MULTICONTEXT_NOTETYPE}' note type installed: {MULTICONTEXT_NOTETYPE in models}")
         print(f"  Configured deck exists: {cfg['deck'] in decks}")
         print(f"  Available decks: {', '.join(decks)}")
         return 0
     except AnkiConnectError as exc:
         print(f"  NOT CONNECTED: {exc}")
         return 1
+
+
+def cmd_setup_multicontext(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    status = ensure_multicontext_model(update_existing=True)
+    print(f"Note type '{MULTICONTEXT_NOTETYPE}': {status}")
+    if not args.no_sync and cfg.get("auto_sync_ankiweb", True):
+        print("Triggering AnkiWeb sync...")
+        anki_invoke("sync")
+        print("AnkiWeb sync complete.")
+    return 0
 
 
 def cmd_adopt(args: argparse.Namespace) -> int:
@@ -318,7 +851,7 @@ def cmd_push(args: argparse.Namespace) -> int:
     cfg = load_config()
     manifest = load_manifest()
     deck = args.deck or cfg["deck"]
-    notetype = cfg["notetype"]
+    cloze_notetype = cfg["notetype"]
 
     if args.all:
         paths = []
@@ -347,7 +880,17 @@ def cmd_push(args: argparse.Namespace) -> int:
             print(f"  - {err}")
         return 1
 
-    text_field, extra_field = resolve_cloze_fields(notetype)
+    parsed_files = [(p, *parse_anki_csv(p)) for p in paths]
+    needs_cloze = any(not is_multicontext_notetype(h.get("notetype", "")) for _, h, _ in parsed_files)
+    needs_mc = any(is_multicontext_notetype(h.get("notetype", "")) for _, h, _ in parsed_files)
+
+    text_field = extra_field = ""
+    if needs_cloze:
+        text_field, extra_field = resolve_cloze_fields(cloze_notetype)
+    if needs_mc and not args.dry_run:
+        mc_status = ensure_multicontext_model(update_existing=args.update_template)
+        if mc_status != "exists":
+            print(f"Note type '{MULTICONTEXT_NOTETYPE}': {mc_status}")
     if not args.dry_run:
         anki_invoke("createDeck", {"deck": deck})
 
@@ -356,57 +899,84 @@ def cmd_push(args: argparse.Namespace) -> int:
     total_adopted = 0
     total_unchanged = 0
 
-    for path in paths:
-        _, cards = parse_anki_csv(path)
+    for path, headers, cards in parsed_files:
+        is_mc = is_multicontext_notetype(headers.get("notetype", ""))
+        target_notetype = MULTICONTEXT_NOTETYPE if is_mc else cloze_notetype
         entry = manifest.setdefault("sets", {}).setdefault(
             path.name, {"status": "pending", "notes": {}}
         )
         notes_map: dict[str, int] = entry.setdefault("notes", {})
 
-        # Preload existing tracked notes by plain sentence so hint/cloze edits update in place.
+        # Preload existing tracked notes so edits update in place without duplicates.
         tracked_by_sentence: dict[str, tuple[str, int]] = {}
+        tracked_by_item: dict[str, tuple[str, int]] = {}
         tracked_ids = [nid for nid in notes_map.values() if isinstance(nid, int)]
         if tracked_ids:
             id_to_mkey = {nid: mk for mk, nid in notes_map.items()}
             for info in anki_invoke("notesInfo", {"notes": tracked_ids}):
                 if info and info.get("noteId"):
                     tnid = int(info["noteId"])
-                    cur_txt = info["fields"].get(text_field, {}).get("value", "").strip()
-                    if cur_txt:
-                        tracked_by_sentence[sentence_key(cur_txt)] = (id_to_mkey[tnid], tnid)
+                    if is_mc:
+                        cur_item = info["fields"].get("Item", {}).get("value", "").strip()
+                        if cur_item:
+                            tracked_by_item[item_key(cur_item)] = (id_to_mkey[tnid], tnid)
+                    else:
+                        cur_txt = info["fields"].get(text_field, {}).get("value", "").strip()
+                        if cur_txt:
+                            tracked_by_sentence[sentence_key(cur_txt)] = (id_to_mkey[tnid], tnid)
 
-        print(f"\nProcessing {path.name} -> deck '{deck}' ({len(cards)} cards):")
+        print(f"\nProcessing {path.name} ({target_notetype}) -> deck '{deck}' ({len(cards)} items):")
         for card in cards:
-            key = card_key(card["text"])
-            skey = sentence_key(card["text"])
-            nid = notes_map.get(skey) or notes_map.get(key)
-            if nid is None and skey in tracked_by_sentence:
-                old_key, matched_nid = tracked_by_sentence[skey]
-                nid = matched_nid
-                if not args.dry_run:
-                    notes_map.pop(old_key, None)
-                    notes_map[skey] = nid
-            fields = {text_field: card["text"], extra_field: card["extra"]}
             tags = card["tags"]
-
-            if nid is None:
-                existing_nid = find_existing_note_id(card["text"], text_field)
-                if existing_nid is not None:
-                    nid = existing_nid
-                    notes_map[skey] = nid
-                    total_adopted += 1
-                    print(f"  [adopt]   line {card['line']} -> existing note {nid}")
+            if is_mc:
+                mkey = item_key(card["item"])
+                nid = notes_map.get(mkey)
+                if nid is None and mkey in tracked_by_item:
+                    old_key, matched_nid = tracked_by_item[mkey]
+                    nid = matched_nid
+                    if not args.dry_run:
+                        notes_map.pop(old_key, None)
+                        notes_map[mkey] = nid
+                fields = multicontext_fields_for_card(card)
+                preview_label = card["item"]
+                if nid is None:
+                    existing_nid = find_existing_note_id(card["item"], "Item", MULTICONTEXT_NOTETYPE)
+                    if existing_nid is not None:
+                        nid = existing_nid
+                        notes_map[mkey] = nid
+                        total_adopted += 1
+                        print(f"  [adopt]   line {card['line']} ({preview_label}) -> existing note {nid}")
+            else:
+                key = card_key(card["text"])
+                mkey = sentence_key(card["text"])
+                nid = notes_map.get(mkey) or notes_map.get(key)
+                if nid is None and mkey in tracked_by_sentence:
+                    old_key, matched_nid = tracked_by_sentence[mkey]
+                    nid = matched_nid
+                    if not args.dry_run:
+                        notes_map.pop(old_key, None)
+                        notes_map[mkey] = nid
+                fields = {text_field: card["text"], extra_field: card["extra"]}
+                preview_label = card["text"][:60]
+                if nid is None:
+                    existing_nid = find_existing_note_id(card["text"], text_field)
+                    if existing_nid is not None:
+                        nid = existing_nid
+                        notes_map[mkey] = nid
+                        total_adopted += 1
+                        print(f"  [adopt]   line {card['line']} -> existing note {nid}")
 
             if nid is not None:
                 infos = anki_invoke("notesInfo", {"notes": [nid]})
                 if infos and infos[0].get("noteId"):
                     info = infos[0]
-                    cur_text = info["fields"].get(text_field, {}).get("value", "").strip()
-                    cur_extra = info["fields"].get(extra_field, {}).get("value", "").strip()
                     cur_tags = set(info.get("tags", []))
                     desired_tags = set(tags)
 
-                    needs_field_update = (cur_text != card["text"]) or (cur_extra != card["extra"])
+                    needs_field_update = any(
+                        info["fields"].get(fname, {}).get("value", "").strip() != fval
+                        for fname, fval in fields.items()
+                    )
                     missing_tags = desired_tags - cur_tags
 
                     if not needs_field_update and not missing_tags:
@@ -414,7 +984,7 @@ def cmd_push(args: argparse.Namespace) -> int:
                         continue
 
                     if args.dry_run:
-                        print(f"  [update]  line {card['line']} (note {nid}) [dry-run]")
+                        print(f"  [update]  line {card['line']} ({preview_label}, note {nid}) [dry-run]")
                     else:
                         if needs_field_update:
                             anki_invoke("updateNoteFields", {"note": {"id": nid, "fields": fields}})
@@ -423,12 +993,12 @@ def cmd_push(args: argparse.Namespace) -> int:
                                 "addTags",
                                 {"notes": [nid], "tags": " ".join(sorted(missing_tags))},
                             )
-                        print(f"  [update]  line {card['line']} (note {nid})")
+                        print(f"  [update]  line {card['line']} ({preview_label}, note {nid})")
                     total_updated += 1
                     continue
 
             if args.dry_run:
-                print(f"  [add]     line {card['line']}: {card['text'][:60]} [dry-run]")
+                print(f"  [add]     line {card['line']}: {preview_label} [dry-run]")
                 total_added += 1
             else:
                 new_id = anki_invoke(
@@ -436,16 +1006,16 @@ def cmd_push(args: argparse.Namespace) -> int:
                     {
                         "note": {
                             "deckName": deck,
-                            "modelName": notetype,
+                            "modelName": target_notetype,
                             "fields": fields,
                             "tags": tags,
                             "options": {"allowDuplicate": False},
                         }
                     },
                 )
-                notes_map[skey] = int(new_id)
+                notes_map[mkey] = int(new_id)
                 total_added += 1
-                print(f"  [add]     line {card['line']} -> note {new_id}")
+                print(f"  [add]     line {card['line']} ({preview_label}) -> note {new_id}")
 
         if not args.dry_run:
             entry["status"] = "synced"
@@ -612,7 +1182,11 @@ def cmd_inspect(args: argparse.Namespace) -> int:
             card_infos = anki_invoke("cardsInfo", {"cards": card_ids[:25]})
             text_field, _ = resolve_cloze_fields(cfg["notetype"])
             for ci in sorted(card_infos, key=lambda c: -c.get("lapses", 0)):
-                txt = ci.get("fields", {}).get(text_field, {}).get("value", "").strip()
+                cfields = ci.get("fields", {})
+                if "Item" in cfields:
+                    txt = f"[Multi-Context] {cfields['Item'].get('value', '').strip()} — {cfields.get('Meaning', {}).get('value', '').strip()}"
+                else:
+                    txt = cfields.get(text_field, {}).get("value", "").strip()
                 print(f"  - [lapses={ci.get('lapses', 0)}] {txt}")
 
     return 0
@@ -635,6 +1209,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_adopt.add_argument("files", nargs="+", help="CSV file(s) to adopt")
     p_adopt.set_defaults(func=cmd_adopt)
 
+    p_mc = sub.add_parser(
+        "setup-multicontext",
+        help="Install or update the 'Dutch Multi-Context' rotating-sentence note type in Anki.",
+    )
+    p_mc.add_argument("--no-sync", action="store_true", help="Skip AnkiWeb sync after updating model")
+    p_mc.set_defaults(func=cmd_setup_multicontext)
+
     p_push = sub.add_parser("push", help="Push/update CSV card sets into Anki via AnkiConnect.")
     p_push.add_argument("files", nargs="*", help="CSV file(s) to push")
     p_push.add_argument("--all", action="store_true", help="Push all non-already_synced CSVs in road_to_B1/anki/")
@@ -646,6 +1227,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_push.add_argument("--deck", help="Override target Anki deck name")
     p_push.add_argument("--dry-run", action="store_true", help="Preview changes without modifying Anki")
     p_push.add_argument("--no-sync", action="store_true", help="Skip AnkiWeb sync after push")
+    p_push.add_argument(
+        "--update-template",
+        action="store_true",
+        help="Also refresh 'Dutch Multi-Context' templates/CSS if the model already exists",
+    )
     p_push.set_defaults(func=cmd_push)
 
     p_insp = sub.add_parser("inspect", help="Inspect Anki deck tag counts, tag mastery, and struggling cards.")
