@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import http.server
 import json
@@ -56,13 +57,14 @@ def synth_clip(
     macos_wpm: int,
     tmp_dir: Path,
     stem: str,
+    require_neural: bool = False,
 ) -> tuple[bytes, str]:
     """Synthesize a single clip -> (audio_bytes, mime_type)."""
     edge_bin = find_edge_tts_bin()
     if edge_bin:
         mp3_path = tmp_dir / f"{stem}.mp3"
         last_err = ""
-        for attempt in range(3):
+        for attempt in range(4):
             res = subprocess.run(
                 [
                     edge_bin,
@@ -84,9 +86,13 @@ def synth_clip(
             if "ClientConnector" in last_err or "nodename" in last_err:
                 break
             import time as _time
-            _time.sleep(0.6 * (attempt + 1))
+            _time.sleep(0.7 * (attempt + 1))
+        if require_neural:
+            raise RuntimeError(f"edge-tts failed for {stem}: {last_err}")
         if last_err:
             print(f"[warn] edge-tts failed for {stem} ({last_err}); using macOS say.", file=sys.stderr)
+    elif require_neural:
+        raise RuntimeError("edge-tts binary not found.")
 
     # Offline macOS fallback -> m4a (AAC)
     aiff_path = tmp_dir / f"{stem}.aiff"
@@ -201,10 +207,12 @@ def cmd_build(args: argparse.Namespace) -> int:
     out_json = Path(args.out) if args.out else (DRILLS_DIR / f"{drill_id}.duet.json")
     out_json.parent.mkdir(parents=True, exist_ok=True)
 
-    items_out: list[dict[str, Any]] = []
+    items_out: list[dict[str, Any]] = [{} for _ in items_in]
+    workers = max(1, int(args.workers))
     with tempfile.TemporaryDirectory() as td:
         tmp_dir = Path(td)
-        for idx, item in enumerate(items_in, start=1):
+
+        def _build_one(idx: int, item: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             en_text = str(item["en"]).strip()
             nl_text = str(item["nl"]).strip()
             kcs = list(item.get("kcs", []))
@@ -215,25 +223,34 @@ def cmd_build(args: argparse.Namespace) -> int:
             if "shadow_s" in item:
                 shadow_s = float(item["shadow_s"])
 
-            print(f"  [{idx:02d}/{len(items_in):02d}] Synthesizing EN + NL: {nl_text[:55]}...")
-            en_bytes, en_mime = synth_clip(en_text, en_voice, "+0%", "Samantha", 175, tmp_dir, f"item{idx}_en")
-            nl_bytes, nl_mime = synth_clip(nl_text, nl_voice, nl_rate, "Xander", 160, tmp_dir, f"item{idx}_nl")
-
-            items_out.append(
-                {
-                    "id": idx,
-                    "en": en_text,
-                    "nl": nl_text,
-                    "kcs": kcs,
-                    "note": note,
-                    "attempt_s": attempt_s,
-                    "shadow_s": shadow_s,
-                    "en_mime": en_mime,
-                    "nl_mime": nl_mime,
-                    "en_audio_b64": base64.b64encode(en_bytes).decode("ascii"),
-                    "nl_audio_b64": base64.b64encode(nl_bytes).decode("ascii"),
-                }
+            en_bytes, en_mime = synth_clip(
+                en_text, en_voice, "+0%", "Samantha", 175, tmp_dir, f"item{idx}_en",
+                require_neural=args.require_neural,
             )
+            nl_bytes, nl_mime = synth_clip(
+                nl_text, nl_voice, nl_rate, "Xander", 160, tmp_dir, f"item{idx}_nl",
+                require_neural=args.require_neural,
+            )
+            print(f"  [{idx:02d}/{len(items_in):02d}] Done: {nl_text[:58]}", flush=True)
+            return idx - 1, {
+                "id": idx,
+                "en": en_text,
+                "nl": nl_text,
+                "kcs": kcs,
+                "note": note,
+                "attempt_s": attempt_s,
+                "shadow_s": shadow_s,
+                "en_mime": en_mime,
+                "nl_mime": nl_mime,
+                "en_audio_b64": base64.b64encode(en_bytes).decode("ascii"),
+                "nl_audio_b64": base64.b64encode(nl_bytes).decode("ascii"),
+            }
+
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futures = [ex.submit(_build_one, idx, it) for idx, it in enumerate(items_in, start=1)]
+            for fut in futures:
+                pos, rec = fut.result()
+                items_out[pos] = rec
 
         bundle = {
             "version": 1,
@@ -290,6 +307,8 @@ def main() -> int:
     p_build.add_argument("--attempt-s", type=float, help="Minimum attempt pause in seconds (default: 5.5)")
     p_build.add_argument("--shadow-s", type=float, help="Minimum shadow pause in seconds (default: 3.5)")
     p_build.add_argument("--no-m4a", action="store_true", help="Skip generating the standalone listen-only .m4a")
+    p_build.add_argument("--workers", type=int, default=3, help="Concurrent TTS workers (default: 3)")
+    p_build.add_argument("--require-neural", action="store_true", help="Fail fast if neural edge-tts is unreachable")
     p_build.set_defaults(func=cmd_build)
 
     p_serve = sub.add_parser("serve", help="Serve docs/duet/ locally for desktop/localhost testing.")
