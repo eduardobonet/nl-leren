@@ -20,27 +20,65 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 │   └── anki/                        # Anki Multi-Context & Cloze CSV decks, config.json, and manifest.json
 ├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, sheet_tools.py, dutch_tts.py, duet_drill.py)
 ├── docs/duet/                       # Offline-capable Android Chrome Duet Recorder PWA (GitHub Pages ready)
+├── tests/                           # Stdlib unittest suite (scripts, PWA JS, live workspace integrity)
 ├── AGENTS.md                        # Always-on tutoring & Anki conventions for the AI agent
 ├── research-grounding.md            # Learning-science claims & design rules behind this setup
 └── .agents/skills/                  # Reusable workflows (process-lesson, dutch-practice, verify-answers, sync-qmatrix)
 ```
 
-## Google Drive Setup
+## One-Time Setup
 
-Point **Google Drive for Desktop** (`Preferences → My Mac → Add folder`) to **`road_to_B1/`** so all lesson folders (`les01/`, `les02/`, ...), `index.docx`, audio clips, and Anki CSVs sync automatically to Drive (while Git stays clean with only tooling and agent config).
+### 1. Google Drive Sync (`road_to_B1/`)
+Point **Google Drive for Desktop** (`Preferences → My Mac → Add folder`) to **`road_to_B1/`** so all lesson folders (`les01/`, `les02/`, ...), `index.docx`, `qmatrix.xlsx`, audio clips, and Anki CSVs sync automatically to Drive (while Git stays clean with only tooling and agent config).
 
-## One-Time AnkiConnect Setup
-
+### 2. AnkiConnect & `Dutch Multi-Context` Note Type
 To let `scripts/anki_sync.py` push, update, tag, and inspect cards directly in Anki Desktop:
 
 1. Open **Anki** (`/Applications/Anki.app`).
 2. Go to **Tools → Add-ons → Get Add-ons...**
 3. Enter code **`2055492159`** (AnkiConnect) and click **OK**.
 4. Fully quit (`Cmd+Q`) and reopen Anki.
-5. Verify the connection:
+5. Verify the connection and install the rotating-sentence `Dutch Multi-Context` note type:
    ```bash
    python3 scripts/anki_sync.py status
+   python3 scripts/anki_sync.py setup-multicontext
    ```
+
+### 3. Neural TTS (`edge-tts`, optional)
+`scripts/dutch_tts.py` and `scripts/duet_drill.py` automatically use `.venv/bin/edge-tts` for neural English/Dutch voices (`en-US-AndrewNeural`, `nl-NL-FennaNeural` / `Maarten`) and fall back to macOS `say` (`Samantha` / `Xander`) offline:
+```bash
+python3 -m venv .venv
+.venv/bin/pip install edge-tts
+```
+
+### 4. Hands-Free Duet PWA + Google Drive Sign-In (GitHub Pages & Google Cloud Console)
+`docs/duet/index.html` is a **100% static page** (no backend, no secrets in Git) that loads `.duet.json` drills straight from `road_to_B1/audio/drills/`, records a mixed `.webm` Duet through your mic with zero earbud echo, and auto-uploads recordings straight into `road_to_B1/audio/inbox/`.
+
+Because browser mic recording and Google OAuth require **HTTPS**, complete these steps once:
+
+1. **Enable GitHub Pages (HTTPS host):**
+   - In your GitHub repo (`Settings → Pages → Build and deployment`), set **Source** = `Deploy from a branch`, **Branch** = `main`, **Folder** = `/docs`, and click **Save**.
+   - Your PWA will be live at `https://<github-username>.github.io/<repo-name>/duet/`.
+2. **Create a private OAuth Web Client ID in Google Cloud Console:**
+   - Open [Google Cloud Console](https://console.cloud.google.com/) and create or select any personal project.
+   - Go to **APIs & Services → Library**, search for **Google Drive API**, and click **Enable**.
+   - Go to **Google Auth Platform → Audience** (OAuth consent screen):
+     - Choose **External** user type.
+     - Keep Publishing status in **`Testing`** mode (do **not** click *Publish App*—Testing mode requires zero Google app verification!).
+     - Under **Test users**, click **+ Add users**, enter the **exact Gmail address** you sign into on Chrome, and click **Save**.
+   - Go to **Google Auth Platform → Clients → Create Client → Web application**:
+     - Under **Authorized JavaScript origins**, add:
+       - `https://<github-username>.github.io`
+       - `http://127.0.0.1:8787` *(optional, for local testing via `python3 scripts/duet_drill.py serve`)*
+     - Click **Create** and copy the **Client ID** (`....apps.googleusercontent.com`). *(No Client Secret is needed.)*
+3. **Connect on Android Chrome:**
+   - Open `https://<github-username>.github.io/<repo-name>/duet/?client_id=YOUR_CLIENT_ID` once (this saves your Client ID in your browser's `localStorage` and strips it from the URL).
+   - Tap **Sign in to Google Drive** → on Google's unverified Testing-mode screen, tap **Continue** → your `Duet 1`, `Duet 2`, ... drills from `road_to_B1/audio/drills/` load automatically.
+   - Tap **⋮ → Add to Home screen** in Chrome to install it as an offline-capable PWA.
+4. **Controls & troubleshooting:**
+   - **Earbuds / Lock-screen controls:** Play/Pause pauses timer & recorder; **Next** advances to the next beat early (or advances in **Self-paced** mode); **Prev** repeats the current phrase or goes back.
+   - **If you see *"Access blocked: has not completed the Google verification process"*:** Check **Google Auth Platform → Audience** and confirm Publishing status is **`Testing`** (not *In production*) and your exact Gmail is saved under **Test users**.
+   - **Token lifetime:** Your OAuth token and email login hint are cached in `localStorage` so page reloads stay signed in for ~1 hour; after 1 hour, tapping Sign in skips the account picker.
 
 ## Weekly Workflow
 
@@ -89,8 +127,8 @@ python3 scripts/sheet_tools.py check road_to_B1
 python3 scripts/dutch_tts.py "Hoi Eduardo! Wat heb je dit weekend gedaan?" --play
 python3 scripts/dutch_tts.py "Ik ben gisteren naar de winkel gefietst." --voice maarten --rate +0%
 
-# Build a hands-free 4-beat Duet drill (.duet.json + listen-only .m4a) for Android Chrome Duet Recorder
-python3 scripts/duet_drill.py build drill_spec.json
+# Build a hands-free 4-beat Duet drill (.duet.json + listen-only .m4a, -25% Dutch pace, 2x NL model, 10.5s+ attempt pause)
+python3 scripts/duet_drill.py build drill_spec.json --workers 3
 python3 scripts/duet_drill.py serve   # test docs/duet/ locally on http://127.0.0.1:8787/
 ```
 
