@@ -80,3 +80,6 @@ Follow this workflow to turn a raw lesson PDF into a clean lesson folder `road_t
      python3 scripts/anki_sync.py push road_to_B1/anki/lesXX_<topic>.csv
      ```
    - If Anki Desktop / AnkiConnect is not open, leave the CSV validated and `"status": "pending"` in `road_to_B1/anki/manifest.json`, and tell Eduardo the exact command to run once Anki is open.
+
+7. **Optional — Generate a hands-free spoken Duet drill**
+   - Offer (or build when requested) a **12–14 item** interleaved Duet bundle (`road_to_B1/audio/drills/Duet_N.duet.json` + `_listen_only.m4a`) via `python3 scripts/duet_drill.py build <spec.json> --workers 3`, following the **Duet Conventions** in `AGENTS.md` (~70% new lesson + weakest Tier 1 KCs from `qmatrix.xlsx`, ~30% spiral review, clean sequential `Duet N` name, `-25%` Dutch pace, 2× Dutch model playback, `10.5s+` attempt pause).

@@ -67,6 +67,13 @@ All personal study records and generated content live inside `road_to_B1/` (note
   - Never re-upload sets marked `"status": "already_synced"` in `road_to_B1/anki/manifest.json` (such as `dutch_week1_anki_cloze-v2.csv`) unless explicitly asked to update or adopt them.
   - Use `scripts/anki_sync.py push` (which tracks note IDs in `road_to_B1/anki/manifest.json` and checks existing notes in AnkiConnect) instead of raw manual imports.
 
+## Duet Conventions (Hands-Free Spoken Drills)
+
+- **Bundle size & naming**: Keep each drill to **12–14 items** (split larger batches into multiple bundles) with clean sequential titles and filenames (`Duet 1`, `Duet 2`, ... → `road_to_B1/audio/drills/Duet_N.duet.json` + `Duet_N_listen_only.m4a`). Check existing files in `road_to_B1/audio/drills/` so numbers continue cleanly.
+- **Audio & pacing defaults**: Build via `python3 scripts/duet_drill.py build <spec.json> --workers 3` (neural EN + NL voices, **`-25%`** Dutch speed, **2× Dutch model playback** with `0.9s` gap, and **`10.5s+`** attempt pause scaled by sentence length). Keep English prompts natural and clean—avoid parenthetical grammar tags like `(perfectum)` in spoken prompts.
+- **Interleaved KC weighting**: Interleave items (no identical patterns back-to-back), weighting **~70%** toward the weakest Tier 1 Written/Spoken KCs in `road_to_B1/qmatrix.xlsx` and **~30%** spiral review.
+- **Reviewing Duet recordings (`road_to_B1/audio/inbox/`)**: Listen directly via `read_file`, score **1st spoken Dutch attempts** separately from shadow repeats, give **100% Dutch** grammar + pronunciation feedback (noting `h`/`g`, vowel length, rhythm), and log results via `sync-qmatrix` with `Modality = Spoken`.
+
 ## Tutoring Style & Language Policy
 
 - **Exercises and reviews: 100% Dutch (`Nederlands`); meta-tracking (`index.docx`) may use English**:
