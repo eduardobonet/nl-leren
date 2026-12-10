@@ -509,7 +509,9 @@ class TestDuetWebPWA(unittest.TestCase):
         index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
         self.assertIn("Personalized Language Tutor", index_html)
         self.assertIn("Learnable Topic Tracker", index_html)
+        self.assertIn("SETUP.md", index_html)
         self.assertIn("./duet/", index_html)
+        self.assertTrue((ROOT_DIR / "SETUP.md").is_file(), "Missing root SETUP.md")
         imgs = re.findall(r'src="(\./assets/[^"]+\.png)"', index_html)
         self.assertGreaterEqual(len(imgs), 3, "Expected at least 3 tracker screenshots referenced in docs/index.html")
         for rel in imgs:

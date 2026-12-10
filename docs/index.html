@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#ffffff" />
   <title>Personalized Language Tutor</title>
-  <meta name="description" content="An evidence-based, multi-language system for conversational B1 fluency combining structured worksheets, multi-context Anki, hands-free spoken Duet drills, delayed checkpoints, and a Learnable Topic Tracker." />
+  <meta name="description" content="No gamification. Real evidence-backed learning built to augment IRL lessons. Your goals, your pace, using your own AI." />
   <style>
     :root {
       --bg: #ffffff;
@@ -117,7 +117,7 @@
 
     /* Sections */
     section {
-      padding: 56px 0;
+      padding: 54px 0;
       border-bottom: 1px solid var(--border);
     }
     section:last-of-type { border-bottom: none; }
@@ -151,18 +151,18 @@
       max-width: 680px;
     }
 
-    /* Language Pills */
-    .lang-row {
+    /* Pills */
+    .pill-row {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 16px;
     }
-    .lang-pill {
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       font-size: 12.5px;
       font-weight: 600;
       padding: 4px 10px;
@@ -171,29 +171,29 @@
       background: var(--surface);
       color: var(--body);
     }
-    .lang-pill.active {
+    .pill.active {
       background: #eff6ff;
       border-color: #bfdbfe;
       color: #1d4ed8;
     }
 
-    /* Goal Tiers */
-    .goal-head {
+    /* 3-col Cards */
+    .head-block {
       max-width: 720px;
       margin-bottom: 28px;
     }
-    .tiers {
+    .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 14px;
     }
-    .tier {
+    .card-soft {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
     }
-    .tier-label {
+    .card-label {
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
@@ -202,30 +202,19 @@
       color: var(--accent);
       margin-bottom: 6px;
     }
-    .tier-label.queued { color: #7c3aed; }
-    .tier-label.polish { color: var(--muted); }
-    .tier h3 {
+    .card-soft h3 {
       margin: 0 0 6px;
       font-size: 15px;
       font-weight: 650;
       letter-spacing: -0.01em;
     }
-    .tier p {
+    .card-soft p {
       margin: 0;
       font-size: 13.5px;
       color: var(--muted);
     }
 
     /* Paths Grid */
-    .section-head {
-      max-width: 680px;
-      margin-bottom: 28px;
-    }
-    .paths-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
     .path-card {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -334,6 +323,32 @@
     }
     .shot-caption strong { color: var(--ink); }
 
+    /* Agent Setup */
+    .prompt-box {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      flex-wrap: wrap;
+    }
+    .prompt-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: var(--ink);
+      word-break: break-word;
+    }
+    .setup-actions {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     /* Lightbox */
     .lightbox {
       position: fixed;
@@ -391,12 +406,12 @@
     .footer-links a:hover { color: var(--ink); }
 
     @media (max-width: 860px) {
-      .tiers, .paths-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 600px) {
       .nav-links { display: none; }
       section { padding: 40px 0; }
-      .tiers, .paths-grid { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
       .tracker-box { padding: 12px; }
     }
   </style>
@@ -409,9 +424,10 @@
         <span>Personalized Language Tutor</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#goal">Goal</a>
-        <a href="#paths">Paths</a>
-        <a href="#tracker">Learnable Topic Tracker</a>
+        <a href="#design">Core Design</a>
+        <a href="#paths">Learning Paths</a>
+        <a href="#tracker">Topic Tracker</a>
+        <a href="#setup">Setup</a>
       </nav>
       <div class="nav-actions">
         <a class="btn" href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub</a>
@@ -421,51 +437,53 @@
   </header>
 
   <main>
-    <!-- Goal -->
-    <section id="goal">
+    <!-- Core Design -->
+    <section id="design">
       <div class="container">
-        <div class="goal-head">
-          <div class="kicker">The Goal</div>
-          <h1>Conversational B1 fluency first, polish second.</h1>
+        <div class="head-block">
+          <div class="kicker">Core Design</div>
+          <h1>No gamification. Real evidence-backed learning.</h1>
           <p class="subtitle">
-            An evidence-based, multi-language study system built for spontaneous spoken fluency—prioritizing the structures that carry real conversation and verifying mastery across writing and speech.
+            Built to augment IRL lessons—your goals, your pace, using your own AI
+            (Antigravity, Claude Code, OpenCode, Codex, and more).
           </p>
-          <div class="lang-row">
-            <span class="lang-pill active">NL · Dutch (Active)</span>
-            <span class="lang-pill">IT · Italian (Next)</span>
-            <span class="lang-pill">Per-language workspaces: <code>road_to_B1/&lt;lang&gt;/</code></span>
+          <div class="pill-row">
+            <span class="pill active">NL · Dutch (Active)</span>
+            <span class="pill">IT · Italian (Next)</span>
+            <span class="pill">Any language: <code>road_to_B1/&lt;lang&gt;/</code></span>
           </div>
         </div>
 
-        <div class="tiers">
-          <div class="tier">
-            <span class="tier-label">Tier 1 · Active</span>
-            <h3>Core Conversational Grammar</h3>
-            <p>Sentence structure, subordinate clauses, verb forms and past tenses, auxiliaries, pronouns/reflexives, and fixed prepositions.</p>
+        <div class="grid-3">
+          <div class="card-soft">
+            <span class="card-label">Evidence-Backed</span>
+            <h3>No Gamification</h3>
+            <p>Zero streaks or XP. Grounded in retrieval practice, interleaving, calibrated light hints, and delayed zero-hint transfer.</p>
           </div>
-          <div class="tier">
-            <span class="tier-label queued">Tier 2 · Next</span>
-            <h3>B1 Fluency Multipliers</h3>
-            <p>Idiomatic particles, infinitive chunks, discourse connectors, everyday passive, and meaning-changing pronunciation contrasts.</p>
+          <div class="card-soft">
+            <span class="card-label">Augments IRL</span>
+            <h3>Your Goals, Your Pace</h3>
+            <p>Turns weekly tutor notes into focused practice between classes, prioritizing conversational fluency over textbook polish.</p>
           </div>
-          <div class="tier">
-            <span class="tier-label polish">Tier 3 · Polish</span>
-            <h3>Low-Priority Polish</h3>
-            <p>Article/gender slips and minor spelling typos—tracked separately so they never slow down speaking.</p>
+          <div class="card-soft">
+            <span class="card-label">Bring Your Own AI</span>
+            <h3>Uses Your Own AI</h3>
+            <p>Plain files, zero lock-in. Runs directly with Antigravity, Claude Code, OpenCode, Codex, or any coding agent.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Multiple Paths -->
+    <!-- Learning Paths -->
     <section id="paths">
       <div class="container">
-        <div class="section-head">
+        <div class="head-block">
           <div class="kicker">Learning Paths</div>
-          <h2>Six complementary practice paths working in concert.</h2>
+          <h2>A buffet of evidence-based options to support your learning needs.</h2>
+          <p class="subtitle">Pick the mix that fits your routine—each path feeds back into the same mastery loop.</p>
         </div>
 
-        <div class="paths-grid">
+        <div class="grid-3">
           <article class="path-card">
             <span class="path-tag">Written</span>
             <h3>Structured Worksheets</h3>
@@ -510,7 +528,7 @@
     <!-- Learnable Topic Tracker -->
     <section id="tracker">
       <div class="container">
-        <div class="section-head">
+        <div class="head-block">
           <div class="kicker">Learnable Topic Tracker · Live Example (NL)</div>
           <h2>Written and spoken mastery, measured by topic.</h2>
           <p class="subtitle">
@@ -546,6 +564,48 @@
         </div>
       </div>
     </section>
+
+    <!-- How to Setup (Agent-First) -->
+    <section id="setup">
+      <div class="container">
+        <div class="head-block">
+          <div class="kicker">How to Setup</div>
+          <h2>Fork the project. Let your AI agent configure it.</h2>
+          <p class="subtitle">
+            Onboarding is written directly for coding agents in <code>SETUP.md</code>—only enable the pieces of the buffet you want.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-soft">
+            <span class="card-label">Step 1</span>
+            <h3>Fork &amp; Clone</h3>
+            <p>Fork the repository on GitHub and clone your copy locally.</p>
+          </div>
+          <div class="card-soft">
+            <span class="card-label">Step 2</span>
+            <h3>Open in Your AI</h3>
+            <p>Open the repo in Antigravity, Claude Code, OpenCode, Codex, or any coding agent.</p>
+          </div>
+          <div class="card-soft">
+            <span class="card-label">Step 3</span>
+            <h3>Run Setup via Prompt</h3>
+            <p>Your agent reads <code>SETUP.md</code>, scaffolds <code>road_to_B1/&lt;lang&gt;/</code>, and wires only the tools you pick.</p>
+          </div>
+        </div>
+
+        <div class="prompt-box">
+          <code class="prompt-code" id="setupPrompt">Read SETUP.md and walk me through setting up Personalized Language Tutor for my target language.</code>
+          <button class="btn" id="copyPromptBtn" type="button">Copy Prompt</button>
+        </div>
+
+        <div class="setup-actions">
+          <a class="btn btn-primary" href="https://github.com/eduardobonet/nl-leren/fork" target="_blank" rel="noopener">Fork on GitHub →</a>
+          <a class="btn" href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md" target="_blank" rel="noopener">Read SETUP.md</a>
+          <a class="btn" href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Research Grounding</a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -553,9 +613,9 @@
       <span><strong>Personalized Language Tutor</strong> · NL · IT</span>
       <div class="footer-links">
         <a href="./duet/">Language Duet</a>
-        <a href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md" target="_blank" rel="noopener">SETUP.md</a>
         <a href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Research Grounding</a>
-        <a href="https://github.com/eduardobonet/nl-leren#one-time-setup" target="_blank" rel="noopener">Setup</a>
+        <a href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </footer>
@@ -580,6 +640,8 @@
       const lightbox = document.getElementById('lightbox');
       const lightboxImg = document.getElementById('lightboxImg');
       const lightboxClose = document.getElementById('lightboxClose');
+      const copyBtn = document.getElementById('copyPromptBtn');
+      const promptEl = document.getElementById('setupPrompt');
 
       function selectTab(key) {
         buttons.forEach((btn) => {
@@ -605,6 +667,15 @@
       lightbox.addEventListener('click', closeLightbox);
       lightboxClose.addEventListener('click', (e) => { e.stopPropagation(); closeLightbox(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+      if (copyBtn && promptEl && navigator.clipboard) {
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(promptEl.textContent.trim()).then(() => {
+            copyBtn.textContent = 'Copied ✓';
+            setTimeout(() => { copyBtn.textContent = 'Copy Prompt'; }, 1800);
+          }).catch(() => {});
+        });
+      }
     })();
   </script>
 </body>

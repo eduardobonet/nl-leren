@@ -1,8 +1,12 @@
 # Personalized Language Tutor
 
+**No gamification. Real evidence-backed learning. Built to augment IRL lessons.**  
+Your goals, your pace, using your own AI (**Antigravity, Claude Code, OpenCode, Codex**, ...).
+
 An evidence-based, multi-language tutoring workspace that turns weekly tutor lesson PDFs into `.docx` study overviews, Google-Docs-editable practice worksheets, live voice conversation briefs, hands-free spoken Duet drills, Anki Multi-Context flashcards synced via AnkiConnect, and an empirical **Learnable Topic Tracker**.
 
-> **Project Overview & Live Apps:** Published via GitHub Pages at `https://<github-username>.github.io/<repo-name>/` (`docs/index.html` — goal, learning paths, and Learnable Topic Tracker screenshots) and `/duet/` (multi-language hands-free mobile Duet PWA).
+> **Quick Start (Agent-First):** Fork this repo, open it in your AI coding agent, and ask it to read **[SETUP.md](SETUP.md)** and walk you through setup for your target language.  
+> **Project Overview & Live Apps:** Published via GitHub Pages at `https://<github-username>.github.io/<repo-name>/` (`docs/index.html`) and `/duet/` (multi-language hands-free mobile Duet PWA).
 
 ## Folder Structure
 
