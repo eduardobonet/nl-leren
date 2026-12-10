@@ -345,6 +345,9 @@
     "use strict";
 
     var CLIENT_ID_KEY = "dutch_duet_google_client_id";
+    var TOKEN_KEY = "dutch_duet_google_token";
+    var TOKEN_EXP_KEY = "dutch_duet_google_token_exp";
+    var EMAIL_KEY = "dutch_duet_google_email";
     var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
@@ -417,10 +420,15 @@
     var flagsBox = document.getElementById("flags-box");
     var flagsList = document.getElementById("flags-list");
 
-    // Drive OAuth state
+    // Drive OAuth state (persisted in localStorage so reloads/app switches stay signed in)
     var googleClientId = localStorage.getItem(CLIENT_ID_KEY) || "";
-    var accessToken = "";
-    var tokenExpiryMs = 0;
+    var savedEmail = localStorage.getItem(EMAIL_KEY) || "";
+    var accessToken = localStorage.getItem(TOKEN_KEY) || "";
+    var tokenExpiryMs = parseInt(localStorage.getItem(TOKEN_EXP_KEY) || "0", 10) || 0;
+    if (Date.now() >= tokenExpiryMs - 30000) {
+      accessToken = "";
+      tokenExpiryMs = 0;
+    }
     var drillsFolderId = "";
     var inboxFolderId = "";
     var pendingAuthResolve = null;
@@ -489,20 +497,64 @@
 
     clearClientIdBtn.addEventListener("click", function() {
       googleClientId = "";
+      savedEmail = "";
       accessToken = "";
+      tokenExpiryMs = 0;
       tokenClient = null;
       localStorage.removeItem(CLIENT_ID_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_EXP_KEY);
+      localStorage.removeItem(EMAIL_KEY);
       clientIdInput.value = "";
       drivePill.textContent = "Drive: Off";
       drivePill.className = "pill";
+      driveConnectBtn.classList.remove("hidden");
       driveDrillsEl.classList.add("hidden");
       driveRefreshBtn.classList.add("hidden");
       driveStatus.textContent = "Client ID cleared.";
     });
 
+    function saveToken(tok, expiresInSec) {
+      accessToken = tok;
+      tokenExpiryMs = Date.now() + ((expiresInSec || 3600) * 1000);
+      try {
+        localStorage.setItem(TOKEN_KEY, accessToken);
+        localStorage.setItem(TOKEN_EXP_KEY, String(tokenExpiryMs));
+      } catch (_) {}
+      drivePill.textContent = "Drive: Connected";
+      drivePill.className = "pill pill-try";
+    }
+
+    function clearToken() {
+      accessToken = "";
+      tokenExpiryMs = 0;
+      try {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_EXP_KEY);
+      } catch (_) {}
+    }
+
+    async function fetchAndCacheEmail() {
+      if (savedEmail || !accessToken) return;
+      try {
+        var resp = await fetch("https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)", {
+          headers: { Authorization: "Bearer " + accessToken }
+        });
+        if (resp.ok) {
+          var data = await resp.json();
+          if (data && data.user && data.user.emailAddress) {
+            savedEmail = data.user.emailAddress;
+            try { localStorage.setItem(EMAIL_KEY, savedEmail); } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
+
     function ensureToken(interactive) {
       return new Promise(function(resolve, reject) {
         if (accessToken && Date.now() < tokenExpiryMs - 60000) {
+          drivePill.textContent = "Drive: Connected";
+          drivePill.className = "pill pill-try";
           resolve(accessToken);
           return;
         }
@@ -516,26 +568,28 @@
           return;
         }
         if (!tokenClient) {
-          tokenClient = google.accounts.oauth2.initTokenClient({
+          var cfg = {
             client_id: googleClientId,
             scope: DRIVE_SCOPE,
             callback: function(resp) {
               if (resp && resp.access_token) {
-                accessToken = resp.access_token;
-                tokenExpiryMs = Date.now() + ((resp.expires_in || 3600) * 1000);
-                drivePill.textContent = "Drive: Connected";
-                drivePill.className = "pill pill-try";
+                saveToken(resp.access_token, resp.expires_in);
+                fetchAndCacheEmail();
                 if (pendingAuthResolve) { pendingAuthResolve(accessToken); pendingAuthResolve = null; pendingAuthReject = null; }
               } else {
                 var err = new Error((resp && resp.error_description) || (resp && resp.error) || "Sign-in cancelled");
                 if (pendingAuthReject) { pendingAuthReject(err); pendingAuthResolve = null; pendingAuthReject = null; }
               }
             }
-          });
+          };
+          if (savedEmail) cfg.hint = savedEmail;
+          tokenClient = google.accounts.oauth2.initTokenClient(cfg);
         }
         pendingAuthResolve = resolve;
         pendingAuthReject = reject;
-        tokenClient.requestAccessToken({ prompt: interactive ? "" : "none" });
+        var reqOpts = { prompt: interactive ? "" : "none" };
+        if (savedEmail) reqOpts.hint = savedEmail;
+        tokenClient.requestAccessToken(reqOpts);
       });
     }
 
@@ -545,7 +599,7 @@
       merged.headers = Object.assign({}, (opts && opts.headers) || {}, { Authorization: "Bearer " + tok });
       var resp = await fetch(url, merged);
       if (resp.status === 401) {
-        accessToken = "";
+        clearToken();
         tok = await ensureToken(true);
         merged.headers.Authorization = "Bearer " + tok;
         resp = await fetch(url, merged);
@@ -675,6 +729,11 @@
 
     driveConnectBtn.addEventListener("click", function() { connectDrive(true); });
     driveRefreshBtn.addEventListener("click", function() { listDriveDrills().catch(function(e) { driveStatus.textContent = e.message; }); });
+
+    // Auto-resume existing valid Drive session on page load (no popup!)
+    if (googleClientId && accessToken && Date.now() < tokenExpiryMs - 60000) {
+      connectDrive(false);
+    }
 
     function applyLoadedBundle(parsed, sourceName) {
       if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) {
