@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""AnkiConnect management CLI for the Dutch Tutoring Companion.
+"""AnkiConnect management CLI for the Personalized Language Tutor.
 
 Zero external dependencies (Python 3 stdlib only).
-Manages Anki Cloze CSV sets in anki/, validates formatting offline, and pushes,
-updates, adopts, and inspects cards via AnkiConnect (http://127.0.0.1:8765).
+Manages Anki Cloze & Multi-Context CSV sets in road_to_B1/<lang>/anki/, validates
+formatting offline, and pushes, updates, adopts, and inspects cards via AnkiConnect
+(http://127.0.0.1:8765).
 """
 
 from __future__ import annotations
@@ -20,9 +21,39 @@ from pathlib import Path
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-ANKI_DIR = ROOT_DIR / "road_to_B1" / "anki"
+DEFAULT_LANG = "nl"
+LANG_DECK_DEFAULTS = {
+    "nl": "Dutch",
+    "it": "Italian",
+    "es": "Spanish",
+    "fr": "French",
+    "de": "German",
+}
+CURRENT_LANG = DEFAULT_LANG
+ANKI_DIR = ROOT_DIR / "road_to_B1" / DEFAULT_LANG / "anki"
 CONFIG_PATH = ANKI_DIR / "config.json"
 MANIFEST_PATH = ANKI_DIR / "manifest.json"
+
+
+def set_lang(lang: str) -> None:
+    """Switch active language folder under road_to_B1/<lang>/anki/."""
+    global CURRENT_LANG, ANKI_DIR, CONFIG_PATH, MANIFEST_PATH
+    CURRENT_LANG = (lang or DEFAULT_LANG).strip().lower()
+    ANKI_DIR = ROOT_DIR / "road_to_B1" / CURRENT_LANG / "anki"
+    CONFIG_PATH = ANKI_DIR / "config.json"
+    MANIFEST_PATH = ANKI_DIR / "manifest.json"
+
+
+def infer_lang_from_paths(paths: list[str] | None) -> str | None:
+    """Infer <lang> if any CLI path points inside road_to_B1/<lang>/anki/."""
+    for p in paths or []:
+        parts = Path(p).parts
+        for idx, part in enumerate(parts):
+            if part.lower() == "road_to_b1" and idx + 2 < len(parts) and parts[idx + 2] == "anki":
+                cand = parts[idx + 1].lower()
+                if re.fullmatch(r"[a-z]{2,5}", cand):
+                    return cand
+    return None
 
 CLOZE_RE = re.compile(r"\{\{c(\d+)::([^}]+)\}\}")
 BLANK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
@@ -423,7 +454,7 @@ def load_config() -> dict[str, Any]:
         CONFIG_PATH,
         {
             "ankiconnect_url": "http://127.0.0.1:8765",
-            "deck": "Dutch",
+            "deck": LANG_DECK_DEFAULTS.get(CURRENT_LANG, CURRENT_LANG.upper()),
             "notetype": "Cloze",
             "auto_sync_ankiweb": True,
         },
@@ -742,7 +773,7 @@ def find_existing_note_id(
 def cmd_validate(args: argparse.Namespace) -> int:
     paths = [Path(p) for p in args.files] if args.files else sorted(ANKI_DIR.glob("*.csv"))
     if not paths:
-        print("No CSV files found in road_to_B1/anki/.")
+        print(f"No CSV files found in road_to_B1/{CURRENT_LANG}/anki/.")
         return 0
 
     ok, errors = validate_csv_files(paths)
@@ -1204,35 +1235,48 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    lang_parent = argparse.ArgumentParser(add_help=False)
+    lang_parent.add_argument(
+        "--lang",
+        default=argparse.SUPPRESS,
+        help="Target language folder under road_to_B1/<lang>/anki/ (default: nl, or auto-detected from file path)",
+    )
+
     parser = argparse.ArgumentParser(
-        description="Manage Dutch lesson Anki Cloze sets via AnkiConnect."
+        description="Manage Personalized Language Tutor Anki Cloze & Multi-Context sets via AnkiConnect."
+    )
+    parser.add_argument(
+        "--lang",
+        default=None,
+        help="Target language folder under road_to_B1/<lang>/anki/ (default: nl, or auto-detected from file path)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_val = sub.add_parser("validate", help="Validate CSV files offline.")
-    p_val.add_argument("files", nargs="*", help="CSV files to validate (default: all road_to_B1/anki/*.csv)")
+    p_val = sub.add_parser("validate", parents=[lang_parent], help="Validate CSV files offline.")
+    p_val.add_argument("files", nargs="*", help="CSV files to validate (default: all road_to_B1/<lang>/anki/*.csv)")
     p_val.set_defaults(func=cmd_validate)
 
-    p_stat = sub.add_parser("status", help="Check AnkiConnect status and local CSV manifest.")
+    p_stat = sub.add_parser("status", parents=[lang_parent], help="Check AnkiConnect status and local CSV manifest.")
     p_stat.set_defaults(func=cmd_status)
 
-    p_sync = sub.add_parser("sync", help="Trigger an AnkiWeb sync via AnkiConnect.")
+    p_sync = sub.add_parser("sync", parents=[lang_parent], help="Trigger an AnkiWeb sync via AnkiConnect.")
     p_sync.set_defaults(func=cmd_sync)
 
-    p_adopt = sub.add_parser("adopt", help="Link already-imported CSV cards to Anki note IDs.")
+    p_adopt = sub.add_parser("adopt", parents=[lang_parent], help="Link already-imported CSV cards to Anki note IDs.")
     p_adopt.add_argument("files", nargs="+", help="CSV file(s) to adopt")
     p_adopt.set_defaults(func=cmd_adopt)
 
     p_mc = sub.add_parser(
         "setup-multicontext",
-        help="Install or update the 'Dutch Multi-Context' rotating-sentence note type in Anki.",
+        parents=[lang_parent],
+        help="Install or update the rotating-sentence Multi-Context note type in Anki.",
     )
     p_mc.add_argument("--no-sync", action="store_true", help="Skip AnkiWeb sync after updating model")
     p_mc.set_defaults(func=cmd_setup_multicontext)
 
-    p_push = sub.add_parser("push", help="Push/update CSV card sets into Anki via AnkiConnect.")
+    p_push = sub.add_parser("push", parents=[lang_parent], help="Push/update CSV card sets into Anki via AnkiConnect.")
     p_push.add_argument("files", nargs="*", help="CSV file(s) to push")
-    p_push.add_argument("--all", action="store_true", help="Push all non-already_synced CSVs in road_to_B1/anki/")
+    p_push.add_argument("--all", action="store_true", help="Push all non-already_synced CSVs in road_to_B1/<lang>/anki/")
     p_push.add_argument(
         "--include-already-synced",
         action="store_true",
@@ -1248,7 +1292,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_push.set_defaults(func=cmd_push)
 
-    p_insp = sub.add_parser("inspect", help="Inspect Anki deck tag counts, tag mastery, and struggling cards.")
+    p_insp = sub.add_parser("inspect", parents=[lang_parent], help="Inspect Anki deck tag counts, tag mastery, and struggling cards.")
     p_insp.add_argument("--sync", action="store_true", help="Sync with AnkiWeb before inspecting")
     p_insp.add_argument("--deck", help="Deck name (default from config.json)")
     p_insp.add_argument("--tag", help="Filter by tag")
@@ -1267,6 +1311,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    lang = getattr(args, "lang", None) or infer_lang_from_paths(getattr(args, "files", None)) or DEFAULT_LANG
+    set_lang(lang)
     try:
         return args.func(args)
     except AnkiConnectError as exc:

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Generate hands-free English -> Dutch Duet audio drills for dog-walk practice.
+"""Generate hands-free multi-language Duet audio drills (Personalized Language Tutor).
 
 4-beat loop per item:
   1. English prompt (neural EN voice)
-  2. Pause -> learner's 1st spoken Dutch attempt
-  3. Native Dutch model (neural NL voice)
-  4. Pause -> learner's Dutch shadow repeat
+  2. Pause -> learner's 1st spoken target-language attempt
+  3. Native target-language model (neural voice, repeated 2x by default)
+  4. Pause -> learner's shadow repeat
 
-Outputs a single self-contained `.duet.json` bundle (embedded base64 audio clips
-+ KC metadata) for the mobile Chrome Duet Recorder (`docs/duet/index.html`) so
-the learner can record the full mixed Duet offline and drop the `.webm` into
-`road_to_B1/audio/inbox/` for Spoken Q-Matrix scoring.
+Outputs a self-contained `.duet.json` bundle (embedded base64 audio clips +
+topic metadata) for the mobile Chrome Duet Recorder (`docs/duet/index.html`),
+saved by default under `road_to_B1/<lang>/audio/drills/` so recordings auto-upload
+to `road_to_B1/<lang>/audio/inbox/` for Spoken Learnable Topic Tracker scoring.
 
 Optionally also renders a standalone listen-only `.m4a` using macOS `afconvert`
 (zero ffmpeg dependency).
@@ -35,16 +35,73 @@ from pathlib import Path
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DRILLS_DIR = ROOT_DIR / "road_to_B1" / "audio" / "drills"
+DEFAULT_LANG = "nl"
+DRILLS_DIR = ROOT_DIR / "road_to_B1" / DEFAULT_LANG / "audio" / "drills"
 WEB_DIR = ROOT_DIR / "docs" / "duet"
 
+LANG_PROFILES: dict[str, dict[str, str]] = {
+    "nl": {
+        "label": "Dutch",
+        "code": "NL",
+        "voice": "nl-NL-FennaNeural",
+        "macos_voice": "Xander",
+        "rate": "-25%",
+    },
+    "it": {
+        "label": "Italian",
+        "code": "IT",
+        "voice": "it-IT-ElsaNeural",
+        "macos_voice": "Alice",
+        "rate": "-20%",
+    },
+    "es": {
+        "label": "Spanish",
+        "code": "ES",
+        "voice": "es-ES-ElviraNeural",
+        "macos_voice": "Monica",
+        "rate": "-20%",
+    },
+    "fr": {
+        "label": "French",
+        "code": "FR",
+        "voice": "fr-FR-DeniseNeural",
+        "macos_voice": "Thomas",
+        "rate": "-20%",
+    },
+    "de": {
+        "label": "German",
+        "code": "DE",
+        "voice": "de-DE-KatjaNeural",
+        "macos_voice": "Anna",
+        "rate": "-20%",
+    },
+}
+
 DEFAULT_EN_VOICE = "en-US-AndrewNeural"
-DEFAULT_NL_VOICE = "nl-NL-FennaNeural"
-DEFAULT_NL_RATE = "-25%"
+DEFAULT_NL_VOICE = LANG_PROFILES["nl"]["voice"]
+DEFAULT_NL_RATE = LANG_PROFILES["nl"]["rate"]
 DEFAULT_NL_REPEATS = 2
 DEFAULT_NL_REPEAT_GAP_S = 0.9
 DEFAULT_BASE_ATTEMPT_S = 10.5
 DEFAULT_BASE_SHADOW_S = 4.0
+
+
+def get_lang_profile(lang: str) -> dict[str, str]:
+    key = (lang or DEFAULT_LANG).strip().lower()
+    if key in LANG_PROFILES:
+        return LANG_PROFILES[key]
+    return {
+        "label": key.upper(),
+        "code": key.upper(),
+        "voice": DEFAULT_NL_VOICE,
+        "macos_voice": "Samantha",
+        "rate": "-20%",
+    }
+
+
+def drills_dir_for_lang(lang: str) -> Path:
+    key = (lang or DEFAULT_LANG).strip().lower()
+    return ROOT_DIR / "road_to_B1" / key / "audio" / "drills"
 
 
 def find_edge_tts_bin() -> str | None:
@@ -113,9 +170,9 @@ def synth_clip(
     return m4a_path.read_bytes(), "audio/mp4"
 
 
-def estimate_pause_seconds(nl_text: str, base_attempt_s: float, base_shadow_s: float) -> tuple[float, float]:
-    """Scale pauses gently by Dutch sentence word count (+5s thinking buffer for attempt)."""
-    words = len(nl_text.split())
+def estimate_pause_seconds(target_text: str, base_attempt_s: float, base_shadow_s: float) -> tuple[float, float]:
+    """Scale pauses gently by target sentence word count (+5s thinking buffer for attempt)."""
+    words = len(target_text.split())
     attempt_s = round(max(base_attempt_s, 7.2 + 0.55 * words), 1)
     shadow_s = round(max(base_shadow_s, 2.0 + 0.42 * words), 1)
     return attempt_s, shadow_s
@@ -149,7 +206,7 @@ def make_silence_pcm(duration_s: float, sample_rate: int = 24000) -> bytes:
 
 
 def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) -> None:
-    """Stitch a standalone listen-only .m4a (EN -> ding -> silence -> NL -> ding -> silence)."""
+    """Stitch a standalone listen-only .m4a (EN -> ding -> silence -> Target -> ding -> silence)."""
     if not shutil.which("afconvert"):
         print("[warn] afconvert not available; skipping standalone .m4a generation.", file=sys.stderr)
         return
@@ -159,8 +216,8 @@ def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) 
     ding_try = make_tone_pcm(660.0, 0.14, sample_rate)
     ding_shadow = make_tone_pcm(520.0, 0.11, sample_rate)
 
-    nl_repeats = max(1, int(bundle.get("nl_repeats", DEFAULT_NL_REPEATS)))
-    nl_gap_s = float(bundle.get("nl_repeat_gap_s", DEFAULT_NL_REPEAT_GAP_S))
+    target_repeats = max(1, int(bundle.get("target_repeats", bundle.get("nl_repeats", DEFAULT_NL_REPEATS))))
+    target_gap_s = float(bundle.get("target_repeat_gap_s", bundle.get("nl_repeat_gap_s", DEFAULT_NL_REPEAT_GAP_S)))
 
     with wave.open(str(stitched_wav), "wb") as wf:
         wf.setnchannels(1)
@@ -170,9 +227,11 @@ def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) 
 
         for item in bundle["items"]:
             en_bytes = base64.b64decode(item["en_audio_b64"])
-            nl_bytes = base64.b64decode(item["nl_audio_b64"])
+            t_b64 = item.get("target_audio_b64") or item["nl_audio_b64"]
+            t_mime = item.get("target_mime") or item["nl_mime"]
+            t_bytes = base64.b64decode(t_b64)
             en_wav = decode_to_pcm_wav(en_bytes, item["en_mime"], tmp_dir, f"i{item['id']}_en")
-            nl_wav = decode_to_pcm_wav(nl_bytes, item["nl_mime"], tmp_dir, f"i{item['id']}_nl")
+            t_wav = decode_to_pcm_wav(t_bytes, t_mime, tmp_dir, f"i{item['id']}_target")
 
             with wave.open(str(en_wav), "rb") as rf:
                 wf.writeframes(rf.readframes(rf.getnframes()))
@@ -180,12 +239,12 @@ def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) 
             wf.writeframes(ding_try)
             wf.writeframes(make_silence_pcm(item["attempt_s"], sample_rate))
 
-            with wave.open(str(nl_wav), "rb") as rf:
-                nl_pcm = rf.readframes(rf.getnframes())
-            for rep in range(nl_repeats):
-                wf.writeframes(nl_pcm)
-                if rep < nl_repeats - 1:
-                    wf.writeframes(make_silence_pcm(nl_gap_s, sample_rate))
+            with wave.open(str(t_wav), "rb") as rf:
+                t_pcm = rf.readframes(rf.getnframes())
+            for rep in range(target_repeats):
+                wf.writeframes(t_pcm)
+                if rep < target_repeats - 1:
+                    wf.writeframes(make_silence_pcm(target_gap_s, sample_rate))
 
             wf.writeframes(make_silence_pcm(0.25, sample_rate))
             wf.writeframes(ding_shadow)
@@ -211,16 +270,38 @@ def cmd_build(args: argparse.Namespace) -> int:
         print("Error: spec contains no items.", file=sys.stderr)
         return 1
 
+    lang = (getattr(args, "lang", None) or spec.get("lang") or DEFAULT_LANG).strip().lower()
+    profile = get_lang_profile(lang)
+
     title = spec.get("title", spec_path.stem)
     drill_id = spec.get("id") or f"duet_{dt.date.today().isoformat()}_{spec_path.stem}"
     en_voice = args.en_voice or spec.get("en_voice", DEFAULT_EN_VOICE)
-    nl_voice = args.nl_voice or spec.get("nl_voice", DEFAULT_NL_VOICE)
-    nl_rate = args.nl_rate or spec.get("nl_rate", DEFAULT_NL_RATE)
-    nl_repeats = int(args.nl_repeats if getattr(args, "nl_repeats", None) is not None else spec.get("nl_repeats", DEFAULT_NL_REPEATS))
+    target_voice = (
+        getattr(args, "target_voice", None)
+        or getattr(args, "nl_voice", None)
+        or spec.get("target_voice")
+        or spec.get("nl_voice")
+        or profile["voice"]
+    )
+    target_rate = (
+        getattr(args, "target_rate", None)
+        or getattr(args, "nl_rate", None)
+        or spec.get("target_rate")
+        or spec.get("nl_rate")
+        or profile["rate"]
+    )
+    cli_repeats = getattr(args, "target_repeats", None)
+    if cli_repeats is None:
+        cli_repeats = getattr(args, "nl_repeats", None)
+    target_repeats = int(
+        cli_repeats
+        if cli_repeats is not None
+        else spec.get("target_repeats", spec.get("nl_repeats", DEFAULT_NL_REPEATS))
+    )
     base_attempt_s = float(args.attempt_s if args.attempt_s is not None else spec.get("base_attempt_s", DEFAULT_BASE_ATTEMPT_S))
     base_shadow_s = float(args.shadow_s if args.shadow_s is not None else spec.get("base_shadow_s", DEFAULT_BASE_SHADOW_S))
 
-    out_json = Path(args.out) if args.out else (DRILLS_DIR / f"{drill_id}.duet.json")
+    out_json = Path(args.out) if args.out else (drills_dir_for_lang(lang) / f"{drill_id}.duet.json")
     out_json.parent.mkdir(parents=True, exist_ok=True)
 
     items_out: list[dict[str, Any]] = [{} for _ in items_in]
@@ -230,10 +311,12 @@ def cmd_build(args: argparse.Namespace) -> int:
 
         def _build_one(idx: int, item: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             en_text = str(item["en"]).strip()
-            nl_text = str(item["nl"]).strip()
+            target_text = str(item.get("target") or item.get("nl") or item.get(lang) or "").strip()
+            if not target_text:
+                raise ValueError(f"Item {idx} missing target-language text ('target' or '{lang}').")
             kcs = list(item.get("kcs", []))
             note = str(item.get("note", "")).strip()
-            attempt_s, shadow_s = estimate_pause_seconds(nl_text, base_attempt_s, base_shadow_s)
+            attempt_s, shadow_s = estimate_pause_seconds(target_text, base_attempt_s, base_shadow_s)
             if "attempt_s" in item:
                 attempt_s = float(item["attempt_s"])
             if "shadow_s" in item:
@@ -243,24 +326,27 @@ def cmd_build(args: argparse.Namespace) -> int:
                 en_text, en_voice, "-5%", "Samantha", 160, tmp_dir, f"item{idx}_en",
                 require_neural=args.require_neural,
             )
-            nl_bytes, nl_mime = synth_clip(
-                nl_text, nl_voice, nl_rate, "Xander", 125, tmp_dir, f"item{idx}_nl",
+            t_bytes, t_mime = synth_clip(
+                target_text, target_voice, target_rate, profile["macos_voice"], 125, tmp_dir, f"item{idx}_{lang}",
                 require_neural=args.require_neural,
             )
-            print(f"  [{idx:02d}/{len(items_in):02d}] Done: {nl_text[:58]}", flush=True)
-            return idx - 1, {
+            print(f"  [{idx:02d}/{len(items_in):02d}] Done: {target_text[:58]}", flush=True)
+            rec: dict[str, Any] = {
                 "id": idx,
                 "en": en_text,
-                "nl": nl_text,
+                "target": target_text,
                 "kcs": kcs,
                 "note": note,
                 "attempt_s": attempt_s,
                 "shadow_s": shadow_s,
                 "en_mime": en_mime,
-                "nl_mime": nl_mime,
+                "target_mime": t_mime,
                 "en_audio_b64": base64.b64encode(en_bytes).decode("ascii"),
-                "nl_audio_b64": base64.b64encode(nl_bytes).decode("ascii"),
+                "target_audio_b64": base64.b64encode(t_bytes).decode("ascii"),
             }
+            if lang == "nl":
+                rec["nl"] = target_text
+            return idx - 1, rec
 
         with ThreadPoolExecutor(max_workers=workers) as ex:
             futures = [ex.submit(_build_one, idx, it) for idx, it in enumerate(items_in, start=1)]
@@ -268,23 +354,31 @@ def cmd_build(args: argparse.Namespace) -> int:
                 pos, rec = fut.result()
                 items_out[pos] = rec
 
-        bundle = {
-            "version": 1,
+        bundle: dict[str, Any] = {
+            "version": 2,
+            "lang": lang,
+            "lang_label": profile["label"],
+            "lang_code": profile["code"],
             "id": drill_id,
             "title": title,
             "created_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
             "focus_kcs": spec.get("focus_kcs", []),
             "en_voice": en_voice,
-            "nl_voice": nl_voice,
-            "nl_rate": nl_rate,
-            "nl_repeats": nl_repeats,
-            "nl_repeat_gap_s": DEFAULT_NL_REPEAT_GAP_S,
+            "target_voice": target_voice,
+            "target_rate": target_rate,
+            "target_repeats": target_repeats,
+            "target_repeat_gap_s": DEFAULT_NL_REPEAT_GAP_S,
             "items": items_out,
         }
+        if lang == "nl":
+            bundle["nl_voice"] = target_voice
+            bundle["nl_rate"] = target_rate
+            bundle["nl_repeats"] = target_repeats
+            bundle["nl_repeat_gap_s"] = DEFAULT_NL_REPEAT_GAP_S
 
         out_json.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         rel_json = out_json.resolve().relative_to(ROOT_DIR) if out_json.resolve().is_relative_to(ROOT_DIR) else out_json
-        print(f"Wrote Duet bundle: {rel_json} ({out_json.stat().st_size // 1024} KB, {len(items_out)} items)")
+        print(f"Wrote Duet bundle: {rel_json} ({out_json.stat().st_size // 1024} KB, {len(items_out)} items, lang={lang})")
 
         if not args.no_m4a:
             out_m4a = out_json.with_name(out_json.name.replace(".duet.json", "_listen_only.m4a"))
@@ -313,16 +407,17 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build and serve hands-free Dutch Duet audio drills.")
+    parser = argparse.ArgumentParser(description="Build and serve hands-free multi-language Duet audio drills.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_build = sub.add_parser("build", help="Generate a .duet.json bundle (and optional listen-only .m4a) from a JSON spec.")
     p_build.add_argument("spec", help="Path to drill spec JSON")
-    p_build.add_argument("--out", help="Destination .duet.json path (default: road_to_B1/audio/drills/<id>.duet.json)")
+    p_build.add_argument("--lang", help="Target language code (e.g. nl, it, es, fr, de; default: spec.lang or nl)")
+    p_build.add_argument("--out", help="Destination .duet.json path (default: road_to_B1/<lang>/audio/drills/<id>.duet.json)")
     p_build.add_argument("--en-voice", help=f"English edge-tts voice (default: {DEFAULT_EN_VOICE})")
-    p_build.add_argument("--nl-voice", help=f"Dutch edge-tts voice (default: {DEFAULT_NL_VOICE})")
-    p_build.add_argument("--nl-rate", help=f"Dutch speaking rate (default: {DEFAULT_NL_RATE.replace('%', '%%')})")
-    p_build.add_argument("--nl-repeats", type=int, help=f"How many times to play the Dutch model (default: {DEFAULT_NL_REPEATS})")
+    p_build.add_argument("--target-voice", "--nl-voice", dest="target_voice", help="Target-language edge-tts voice")
+    p_build.add_argument("--target-rate", "--nl-rate", dest="target_rate", help="Target-language speaking rate (e.g. -25%%)")
+    p_build.add_argument("--target-repeats", "--nl-repeats", dest="target_repeats", type=int, help=f"How many times to play the native model (default: {DEFAULT_NL_REPEATS})")
     p_build.add_argument("--attempt-s", type=float, help=f"Minimum attempt pause in seconds (default: {DEFAULT_BASE_ATTEMPT_S})")
     p_build.add_argument("--shadow-s", type=float, help=f"Minimum shadow pause in seconds (default: {DEFAULT_BASE_SHADOW_S})")
     p_build.add_argument("--no-m4a", action="store_true", help="Skip generating the standalone listen-only .m4a")

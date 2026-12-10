@@ -357,11 +357,12 @@ class TestDuetDrillAndTTS(unittest.TestCase):
 
             args = argparse.Namespace(
                 spec=str(spec_path),
+                lang="nl",
                 out=str(out_path),
                 en_voice=None,
-                nl_voice=None,
-                nl_rate=None,
-                nl_repeats=None,
+                target_voice=None,
+                target_rate=None,
+                target_repeats=None,
                 attempt_s=None,
                 shadow_s=None,
                 no_m4a=True,
@@ -372,23 +373,63 @@ class TestDuetDrillAndTTS(unittest.TestCase):
                 rc = duet_drill.cmd_build(args)
             self.assertEqual(rc, 0)
             bundle = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(bundle["lang"], "nl")
+            self.assertEqual(bundle["target_rate"], "-25%")
             self.assertEqual(bundle["nl_rate"], "-25%")
+            self.assertEqual(bundle["target_repeats"], 2)
             self.assertEqual(bundle["nl_repeats"], 2)
             self.assertEqual(len(bundle["items"]), 6)
             for idx, item in enumerate(bundle["items"], start=1):
                 self.assertEqual(item["id"], idx)
                 self.assertGreaterEqual(item["attempt_s"], 10.5)
                 self.assertEqual(base64.b64decode(item["en_audio_b64"]).decode(), f"FAKE:Sentence {idx}")
-                self.assertEqual(base64.b64decode(item["nl_audio_b64"]).decode(), f"FAKE:Zin nummer {idx}.")
+                self.assertEqual(base64.b64decode(item["target_audio_b64"]).decode(), f"FAKE:Zin nummer {idx}.")
+
+            # Verify Italian multi-language build
+            it_spec = {
+                "id": "it_duet",
+                "lang": "it",
+                "title": "Italian Test",
+                "items": [{"en": "Good morning", "target": "Buongiorno."}],
+            }
+            it_spec_path = root / "it_spec.json"
+            it_out_path = root / "it_out.duet.json"
+            it_spec_path.write_text(json.dumps(it_spec), encoding="utf-8")
+            it_args = argparse.Namespace(
+                spec=str(it_spec_path),
+                lang=None,
+                out=str(it_out_path),
+                en_voice=None,
+                target_voice=None,
+                target_rate=None,
+                target_repeats=None,
+                attempt_s=None,
+                shadow_s=None,
+                no_m4a=True,
+                workers=1,
+                require_neural=False,
+            )
+            with mock.patch.object(duet_drill, "synth_clip", side_effect=fake_synth):
+                self.assertEqual(duet_drill.cmd_build(it_args), 0)
+            it_bundle = json.loads(it_out_path.read_text(encoding="utf-8"))
+            self.assertEqual(it_bundle["lang"], "it")
+            self.assertEqual(it_bundle["lang_code"], "IT")
+            self.assertEqual(it_bundle["target_voice"], "it-IT-ElsaNeural")
+            self.assertEqual(base64.b64decode(it_bundle["items"][0]["target_audio_b64"]).decode(), "FAKE:Buongiorno.")
 
     def test_dutch_tts_list_voices_cli(self) -> None:
-        res = subprocess.run(
-            [sys.executable, str(SCRIPTS_DIR / "dutch_tts.py"), "--list-voices"],
-            capture_output=True, text=True,
-        )
-        self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertIn("nl-NL-FennaNeural", res.stdout)
-        self.assertIn("Xander", res.stdout)
+        for script_name in ("tutor_tts.py", "dutch_tts.py"):
+            res = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / script_name), "--list-voices"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("nl-NL-FennaNeural", res.stdout)
+            self.assertIn("it-IT-ElsaNeural", res.stdout)
+            self.assertIn("Xander", res.stdout)
+
+        self.assertEqual(anki_sync.infer_lang_from_paths(["road_to_B1/it/anki/les01.csv"]), "it")
+        self.assertEqual(anki_sync.infer_lang_from_paths(["road_to_B1/nl/anki/les01.csv"]), "nl")
 
 
 class TestDuetWebPWA(unittest.TestCase):
@@ -416,6 +457,9 @@ class TestDuetWebPWA(unittest.TestCase):
             "upload/drive/v3/files?uploadType=multipart",
             "wakeLock",
             "nl_repeats",
+            "target_repeats",
+            "discoverLanguageFolders",
+            "target_audio_b64",
             "forceTimed",
         ):
             self.assertIn(needle, inline_js, f"Missing expected PWA hook: {needle}")
@@ -463,6 +507,7 @@ class TestDuetWebPWA(unittest.TestCase):
     def test_project_index_page_and_tracker_screenshots(self) -> None:
         docs_dir = ROOT_DIR / "docs"
         index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Personalized Language Tutor", index_html)
         self.assertIn("Learnable Topic Tracker", index_html)
         self.assertIn("./duet/", index_html)
         imgs = re.findall(r'src="(\./assets/[^"]+\.png)"', index_html)
@@ -483,17 +528,17 @@ class TestDuetWebPWA(unittest.TestCase):
 
 class TestLiveWorkspaceDataIntegrity(unittest.TestCase):
     def test_all_anki_csvs_validate(self) -> None:
-        anki_dir = ROOT_DIR / "road_to_B1" / "anki"
+        anki_dir = ROOT_DIR / "road_to_B1" / "nl" / "anki"
         if not anki_dir.is_dir():
-            self.skipTest("road_to_B1/anki not present")
+            self.skipTest("road_to_B1/nl/anki not present")
         csvs = sorted(anki_dir.glob("*.csv"))
         ok, errors = anki_sync.validate_csv_files(csvs)
         self.assertTrue(ok, f"Anki CSV errors: {errors}")
 
     def test_qmatrix_xlsx_readable_and_well_formed(self) -> None:
-        qm = ROOT_DIR / "road_to_B1" / "qmatrix.xlsx"
+        qm = ROOT_DIR / "road_to_B1" / "nl" / "qmatrix.xlsx"
         if not qm.exists():
-            self.skipTest("road_to_B1/qmatrix.xlsx not present")
+            self.skipTest("road_to_B1/nl/qmatrix.xlsx not present")
         wb = sheet_tools.read_xlsx(qm)
         names = [s["name"] for s in wb["sheets"]]
         self.assertEqual(
@@ -511,16 +556,16 @@ class TestLiveWorkspaceDataIntegrity(unittest.TestCase):
         self.assertGreaterEqual(len(t1["rows"]), 18)  # 16 KCs + 2 TOTAL rows
 
     def test_index_docx_no_stray_asterisks(self) -> None:
-        idx = ROOT_DIR / "road_to_B1" / "index.docx"
+        idx = ROOT_DIR / "road_to_B1" / "nl" / "index.docx"
         if not idx.exists():
-            self.skipTest("road_to_B1/index.docx not present")
+            self.skipTest("road_to_B1/nl/index.docx not present")
         txt = docx_tools.read_docx(idx)
         self.assertNotIn("*", txt)
 
     def test_duet_bundles_integrity(self) -> None:
-        drills_dir = ROOT_DIR / "road_to_B1" / "audio" / "drills"
+        drills_dir = ROOT_DIR / "road_to_B1" / "nl" / "audio" / "drills"
         if not drills_dir.is_dir():
-            self.skipTest("road_to_B1/audio/drills not present")
+            self.skipTest("road_to_B1/nl/audio/drills not present")
         bundles = sorted(drills_dir.glob("*.duet.json"))
         self.assertGreater(len(bundles), 0)
         for path in bundles:
@@ -530,9 +575,10 @@ class TestLiveWorkspaceDataIntegrity(unittest.TestCase):
             for idx, item in enumerate(items, start=1):
                 self.assertEqual(item["id"], idx, f"Out-of-order id in {path.name}")
                 self.assertTrue(item["en"].strip())
-                self.assertTrue(item["nl"].strip())
+                self.assertTrue((item.get("target") or item.get("nl") or "").strip())
                 self.assertGreater(len(base64.b64decode(item["en_audio_b64"])), 1000)
-                self.assertGreater(len(base64.b64decode(item["nl_audio_b64"])), 1000)
+                t_b64 = item.get("target_audio_b64") or item.get("nl_audio_b64")
+                self.assertGreater(len(base64.b64decode(t_b64)), 1000)
 
 
 if __name__ == "__main__":

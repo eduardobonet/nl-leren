@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#ffffff" />
-  <title>NL Leren — Road to B1 Dutch</title>
-  <meta name="description" content="An evidence-based system for conversational B1 Dutch combining structured worksheets, multi-context Anki, hands-free spoken Duet drills, delayed checkpoints, and a Learnable Topic Tracker." />
+  <title>Personalized Language Tutor</title>
+  <meta name="description" content="An evidence-based, multi-language system for conversational B1 fluency combining structured worksheets, multi-context Anki, hands-free spoken Duet drills, delayed checkpoints, and a Learnable Topic Tracker." />
   <style>
     :root {
       --bg: #ffffff;
@@ -17,7 +17,6 @@
       --muted: #64748b;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      --accent-soft: #eff6ff;
       --radius: 12px;
       --maxw: 1040px;
     }
@@ -71,12 +70,7 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #ea580c;
-    }
-    .brand-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted);
+      background: #2563eb;
     }
     .nav-links {
       display: flex;
@@ -154,12 +148,38 @@
       margin: 0;
       font-size: 16px;
       color: var(--body);
-      max-width: 660px;
+      max-width: 680px;
+    }
+
+    /* Language Pills */
+    .lang-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--body);
+    }
+    .lang-pill.active {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
     }
 
     /* Goal Tiers */
     .goal-head {
-      max-width: 700px;
+      max-width: 720px;
       margin-bottom: 28px;
     }
     .tiers {
@@ -374,7 +394,7 @@
       .tiers, .paths-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 600px) {
-      .nav-links, .brand-sub { display: none; }
+      .nav-links { display: none; }
       section { padding: 40px 0; }
       .tiers, .paths-grid { grid-template-columns: 1fr; }
       .tracker-box { padding: 12px; }
@@ -386,8 +406,7 @@
     <div class="container nav-inner">
       <a class="brand" href="#">
         <span class="brand-dot"></span>
-        <span>NL Leren</span>
-        <span class="brand-sub">/ Road to B1</span>
+        <span>Personalized Language Tutor</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#goal">Goal</a>
@@ -407,27 +426,32 @@
       <div class="container">
         <div class="goal-head">
           <div class="kicker">The Goal</div>
-          <h1>Conversational B1 Dutch first, polish second.</h1>
+          <h1>Conversational B1 fluency first, polish second.</h1>
           <p class="subtitle">
-            An evidence-based study system focused on spontaneous spoken fluency—prioritizing the structures that carry real conversation and verifying mastery across writing and speech.
+            An evidence-based, multi-language study system built for spontaneous spoken fluency—prioritizing the structures that carry real conversation and verifying mastery across writing and speech.
           </p>
+          <div class="lang-row">
+            <span class="lang-pill active">NL · Dutch (Active)</span>
+            <span class="lang-pill">IT · Italian (Next)</span>
+            <span class="lang-pill">Per-language workspaces: <code>road_to_B1/&lt;lang&gt;/</code></span>
+          </div>
         </div>
 
         <div class="tiers">
           <div class="tier">
             <span class="tier-label">Tier 1 · Active</span>
             <h3>Core Conversational Grammar</h3>
-            <p>Word order, <em>bijzin</em>, separable verbs, past tenses, <code>hebben</code>/<code>zijn</code>, reflexives, and fixed prepositions.</p>
+            <p>Sentence structure, subordinate clauses, verb forms and past tenses, auxiliaries, pronouns/reflexives, and fixed prepositions.</p>
           </div>
           <div class="tier">
             <span class="tier-label queued">Tier 2 · Next</span>
             <h3>B1 Fluency Multipliers</h3>
-            <p><code>er</code>, <code>om ... te</code>, spoken particles (<code>even</code>, <code>maar</code>, <code>toch</code>), connectors, passive, and vowel contrasts.</p>
+            <p>Idiomatic particles, infinitive chunks, discourse connectors, everyday passive, and meaning-changing pronunciation contrasts.</p>
           </div>
           <div class="tier">
             <span class="tier-label polish">Tier 3 · Polish</span>
             <h3>Low-Priority Polish</h3>
-            <p><code>de</code>/<code>het</code> articles and minor typos—tracked separately so they never slow down speaking.</p>
+            <p>Article/gender slips and minor spelling typos—tracked separately so they never slow down speaking.</p>
           </div>
         </div>
       </div>
@@ -445,7 +469,7 @@
           <article class="path-card">
             <span class="path-tag">Written</span>
             <h3>Structured Worksheets</h3>
-            <p>Weekly lesson overviews and 100%-Dutch exercises moving from worked examples to mixed practice, paired with judgment drills and light hints.</p>
+            <p>Weekly lesson overviews and 100% target-language exercises moving from worked examples to mixed practice, paired with judgment drills and light hints.</p>
           </article>
 
           <article class="path-card">
@@ -457,20 +481,20 @@
           <article class="path-card">
             <span class="path-tag">Spoken</span>
             <h3>Hands-Free Spoken Duet</h3>
-            <p>4-beat audio drills (<em>EN prompt → NL attempt → 2× slow NL → shadow</em>) in an offline mobile PWA with Bluetooth controls and recorded audio review.</p>
+            <p>4-beat audio drills (<em>EN prompt → target attempt → 2× slow native → shadow</em>) in a multi-language mobile PWA with Bluetooth controls and audio review.</p>
             <a class="path-link" href="./duet/">Open Duet App →</a>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Verification</span>
-            <h3>Zonder Hulp Checkpoints</h3>
+            <h3>Held-Out Checkpoints</h3>
             <p>Delayed, zero-hint tests taken weeks later. Topics only earn mastery after surviving cold, unassisted recall.</p>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Voice</span>
             <h3>Live Voice &amp; Shadowing</h3>
-            <p>Weekly Dutch conversation briefs and neural TTS shadowing focused on clear pronunciation (<code>h</code>/<code>g</code>, vowel length).</p>
+            <p>Weekly target-language conversation briefs and neural TTS shadowing focused on clear pronunciation and natural rhythm.</p>
           </article>
 
           <article class="path-card">
@@ -487,10 +511,10 @@
     <section id="tracker">
       <div class="container">
         <div class="section-head">
-          <div class="kicker">Learnable Topic Tracker</div>
+          <div class="kicker">Learnable Topic Tracker · Live Example (NL)</div>
           <h2>Written and spoken mastery, measured by topic.</h2>
           <p class="subtitle">
-            Tracks first-attempt accuracy, second-try recovery, confidence flags (<code>?</code>), and spoken performance over time.
+            Each language maintains its own tracker—recording first-attempt accuracy, second-try recovery, confidence flags (<code>?</code>), and spoken performance over time.
           </p>
         </div>
 
@@ -506,7 +530,7 @@
 
           <div class="shot-stage" id="shotStage" title="Click to view full resolution">
             <div class="shot-panel active" data-panel="active">
-              <img src="./assets/tracker-active-topics.png" alt="Learnable Topic Tracker — Active Topics view showing Written and Spoken first-pass percentages, second-try recovery, confidence flags, and Anki signals." />
+              <img src="./assets/tracker-active-topics.png" alt="Learnable Topic Tracker — Active Topics view (Dutch example) showing Written and Spoken first-pass percentages, second-try recovery, confidence flags, and Anki signals." />
             </div>
             <div class="shot-panel" data-panel="trends">
               <img src="./assets/tracker-trends.png" alt="Learnable Topic Tracker — Trends Over Time matrix showing cumulative accuracy across Written and Spoken sessions." />
@@ -517,7 +541,7 @@
           </div>
 
           <p class="shot-caption" id="shotCaption">
-            <strong>Active Topics:</strong> Written vs. spoken first-attempt accuracy, second-try recovery, uncertainty flags, and Anki telemetry sorted weakest-first.
+            <strong>Active Topics (Dutch example):</strong> Written vs. spoken first-attempt accuracy, second-try recovery, uncertainty flags, and Anki telemetry sorted weakest-first.
           </p>
         </div>
       </div>
@@ -526,9 +550,9 @@
 
   <footer>
     <div class="container footer-inner">
-      <span><strong>NL Leren</strong> · Road to B1 Dutch</span>
+      <span><strong>Personalized Language Tutor</strong> · NL · IT</span>
       <div class="footer-links">
-        <a href="./duet/">Dutch Duet</a>
+        <a href="./duet/">Language Duet</a>
         <a href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Research Grounding</a>
         <a href="https://github.com/eduardobonet/nl-leren#one-time-setup" target="_blank" rel="noopener">Setup</a>
@@ -544,7 +568,7 @@
   <script>
     (function () {
       const captions = {
-        active: '<strong>Active Topics:</strong> Written vs. spoken first-attempt accuracy, second-try recovery, uncertainty flags, and Anki telemetry sorted weakest-first.',
+        active: '<strong>Active Topics (Dutch example):</strong> Written vs. spoken first-attempt accuracy, second-try recovery, uncertainty flags, and Anki telemetry sorted weakest-first.',
         trends: '<strong>Trends Over Time:</strong> Cumulative first-pass accuracy across dated written and spoken sessions, with spoken deltas.',
         roadmap: '<strong>B1 Roadmap &amp; Audit Log:</strong> Queued Tier 2 conversational topics paired with a timestamped history of audited batches.'
       };

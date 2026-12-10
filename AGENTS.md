@@ -1,42 +1,47 @@
-# Dutch Tutoring Companion — Agent Rules
+# Personalized Language Tutor — Agent Rules
 
-This repository is Eduardo's personal Dutch tutoring companion. It turns weekly Dutch lesson PDFs into structured `.docx` notes, Google-Docs-editable practice worksheets, live voice conversation briefs, voice-note practice, and Anki Cloze flashcards managed via AnkiConnect.
+This repository is Eduardo's **Personalized Language Tutor** — an evidence-based, multi-language study system that turns weekly tutor lesson PDFs into structured `.docx` notes, Google-Docs-editable practice worksheets, live voice conversation briefs, hands-free spoken Duet drills, Anki Multi-Context flashcards, and a quantitative **Learnable Topic Tracker** (`qmatrix.xlsx`).
 
-## Project Structure
+## Supported Languages & Drive Layout
 
-### Synced to Google Drive ONLY (gitignored): `road_to_B1/`
-All personal study records and generated content live inside `road_to_B1/` (notes & exercises in **`.docx`**, quantitative Q-Matrix in **`.xlsx`** — no `.md` files in `road_to_B1/`), organized with **one folder per lesson (`les01/`, `les02/`, ...)**:
-- `road_to_B1/index.docx` — Running curriculum log, qualitative sub-skill mastery tracker (`nieuw` / `met hulp` / `zelfstandig` / `beheerst`), held-out checkpoints, and `Aandachtspunten & Lastige Gevallen` watchlist across all lessons.
-- `road_to_B1/qmatrix.xlsx` — Google-Sheets-friendly quantitative **Empirical KC Scorecard (Q-Matrix)** with 5 tabs (`Tier 1 - Active KCs` with live `%`/`SUM` formulas, `KC Trend (Matrix)` wide `KC × Date` chart view, `KC History (By Date)` per-date × per-KC time-series log, `Tier 2 - B1 Roadmap`, and `Audit History`), managed via `scripts/sheet_tools.py`.
-- `road_to_B1/lesXX/` — Everything for Lesson `XX` in one folder:
-  - Original weekly lesson PDF from Eduardo's tutor (read-only source record).
-  - `overzicht_YYYY-MM-DD.docx` — Structured lesson summary, grammar/vocab overview, and compact **"Hoe kies je?"** decision checklists.
-  - `live_voice_prompt.docx` — Weekly Dutch live voice conversation brief for Gemini Live / ChatGPT Voice.
-  - `oefeningen/oefening_<onderwerp>.docx` — Practice worksheets in an `oefeningen/` subfolder (100% Dutch, worked → faded → interleaved progression, with hidden white-text `Antwoordmodel` for agent grading).
-- `road_to_B1/checkpoints/` — Periodic held-out **"Zonder Hulp" checkpoints** (`checkpoint_YYYY-MM-DD.docx`, zero hints/rule reminders) used to verify delayed unassisted mastery before marking sub-skills `beheerst`.
-- `road_to_B1/audio/` — Voice note & hands-free Duet practice: `drills/` for generated `.duet.json` / `_listen_only.m4a` spoken KC drills (`scripts/duet_drill.py`), `inbox/` for Eduardo's Dutch recordings & mixed Duet `.webm` sessions (listened to via `read_file` for Spoken Q-Matrix scoring), and `tutor/` for spoken Dutch audio replies & shadowing clips (`scripts/dutch_tts.py`).
-- `road_to_B1/anki/` — Anki Cloze CSV files (source of truth), `config.json` (deck & AnkiConnect settings), and `manifest.json` (tracks synced CSVs and Anki note IDs to prevent duplicates).
+### Synced to Google Drive ONLY (gitignored): `road_to_B1/<lang>/`
+All personal study records live inside `road_to_B1/<lang>/` (one folder per language ISO code; notes & exercises in **`.docx`**, quantitative **Learnable Topic Tracker** in **`.xlsx`** — no `.md` files inside `road_to_B1/`):
+- **Active language (default `--lang nl`):** `road_to_B1/nl/` (Dutch, A2 → B1).
+- **Planned / additional languages:** `road_to_B1/it/` (Italian), or any new ISO folder (`es/`, `fr/`, `de/`, ...) using the exact same structure below. When the user does not specify a language, default to `nl` unless the prompt or file path specifies another `<lang>`.
+
+Inside each `road_to_B1/<lang>/`:
+- `road_to_B1/<lang>/index.docx` — Running curriculum log, qualitative sub-skill mastery tracker (`nieuw` / `met hulp` / `zelfstandig` / `beheerst` for `nl`, or target-language equivalents), held-out checkpoints, and recurring-traps watchlist across all lessons.
+- `road_to_B1/<lang>/qmatrix.xlsx` — Google-Sheets-friendly **Learnable Topic Tracker** (Q-Matrix) with 5 tabs (`Tier 1 - Active KCs` with live `%`/`SUM` formulas, `KC Trend (Matrix)` wide `Topic × Date` chart view, `KC History (By Date)` per-date × per-topic time-series log, `Tier 2 - B1 Roadmap`, and `Audit History`), managed via `scripts/sheet_tools.py`.
+- `road_to_B1/<lang>/lesXX/` — Everything for Lesson `XX` in one folder:
+  - Original weekly lesson PDF/DOCX from Eduardo's tutor (read-only source record).
+  - `overzicht_YYYY-MM-DD.docx` (or target-language equivalent) — Structured lesson summary, grammar/vocab overview, and compact decision checklists.
+  - `live_voice_prompt.docx` — Weekly target-language live voice conversation brief for Gemini Live / ChatGPT Voice.
+  - `oefeningen/oefening_<onderwerp>.docx` — Practice worksheets in an `oefeningen/` (or `exercises/`) subfolder (100% target language, worked → faded → interleaved progression, with hidden white-text Answer Key for agent grading).
+- `road_to_B1/<lang>/checkpoints/` — Periodic held-out zero-hint checkpoints (`checkpoint_YYYY-MM-DD.docx`, zero hints/rule reminders) used to verify delayed unassisted mastery before promoting sub-skills to mastered.
+- `road_to_B1/<lang>/audio/` — Voice note & hands-free Duet practice: `drills/` for generated `.duet.json` / `_listen_only.m4a` spoken drills (`scripts/duet_drill.py --lang <lang>`), `inbox/` for Eduardo's spoken recordings & mixed Duet `.webm` sessions (listened to via `read_file` for Spoken Learnable Topic Tracker scoring), and `tutor/` for spoken audio replies & shadowing clips (`scripts/tutor_tts.py --lang <lang>`).
+- `road_to_B1/<lang>/anki/` — Anki Multi-Context & Cloze CSV files (source of truth), `config.json` (deck & AnkiConnect settings, e.g., `Dutch`, `Italian`), and `manifest.json` (tracks synced CSVs and Anki note IDs to prevent duplicates).
 
 ### Tracked in Git (reusable tooling & agent configuration)
-- `AGENTS.md`, `README.md`, `research-grounding.md`, `.gitignore`, `.agents/skills/` — Agent rules, evidence-based pedagogical grounding, and reusable tutoring workflows.
-- `scripts/anki_sync.py` — Stdlib-only Python CLI to validate CSVs, install/update the rotating-sentence `Dutch Multi-Context` note type (`setup-multicontext`), push/update/tag cards via AnkiConnect, adopt manually imported CSVs, trigger AnkiWeb sync (`sync` / `inspect --sync`), and inspect deck/card review stats.
+- `AGENTS.md`, `README.md`, `research-grounding.md`, `.gitignore`, `.agents/skills/` — Agent rules, evidence-based pedagogical grounding, and reusable multi-language tutoring workflows.
+- `scripts/anki_sync.py` — Stdlib-only Python CLI (`--lang <lang>`, default `nl`) to validate CSVs, install/update the rotating-sentence `Dutch Multi-Context` note type (`setup-multicontext`), push/update/tag cards via AnkiConnect, adopt manually imported CSVs, trigger AnkiWeb sync (`sync` / `inspect --sync`), and inspect deck/card review stats.
 - `scripts/docx_tools.py` — Stdlib-only Python CLI to write formatted `.docx` documents directly from Markdown input (`write <out.docx>`, rendering `<details>` Answer Keys in invisible white text, with atomic writes, active Google Drive download waits, and `--if-unchanged <mtime_ns>` conflict checks), read `.docx` documents back (`read <in.docx>`, printing `[sync]` `mtime`/`mtime_ns` to `stderr`), and inspect Drive sync status (`check [path]`).
-- `scripts/sheet_tools.py` — Stdlib-only Python CLI to read/write Google-Sheets-friendly `.xlsx` workbooks (`road_to_B1/qmatrix.xlsx`) with live formulas, frozen headers, auto-filter, active Google Drive download waits, atomic writes, and `--if-unchanged <mtime_ns>` conflict checks (`read`, `write`, `check`).
-- `scripts/dutch_tts.py` — Spoken Dutch TTS CLI using neural `edge-tts` (`nl-NL-FennaNeural` / `nl-NL-MaartenNeural`) with automatic offline fallback to macOS `Xander` (`nl_NL`).
-- `scripts/duet_drill.py` & `docs/duet/` — Hands-free 4-beat English → Dutch Duet drill generator (`EN prompt → your NL try → native NL → your NL shadow`) + offline-capable mobile Chrome PWA recorder (`docs/duet/index.html`) that mixes prompts and mic audio into one `.webm` for Spoken Q-Matrix auditing.
+- `scripts/sheet_tools.py` — Stdlib-only Python CLI to read/write Google-Sheets-friendly `.xlsx` workbooks (`road_to_B1/<lang>/qmatrix.xlsx`) with live formulas, frozen headers, auto-filter, active Google Drive download waits, atomic writes, and `--if-unchanged <mtime_ns>` conflict checks (`read`, `write`, `check`).
+- `scripts/tutor_tts.py` (plus backward-compatible `scripts/dutch_tts.py`) — Multi-language spoken TTS CLI (`--lang nl|it|es|fr|de`) using neural `edge-tts` (`nl-NL-FennaNeural` / `Maarten`, `it-IT-ElsaNeural` / `Diego`, etc.) with automatic offline fallback to macOS `say`.
+- `scripts/duet_drill.py` & `docs/duet/` — Hands-free 4-beat English → Target-Language Duet drill generator (`--lang <lang>`, `EN prompt → your try → native model 2× → shadow`) + offline-capable mobile Chrome PWA (`docs/duet/index.html`) with a language selector that loads from `road_to_B1/<lang>/audio/drills/` and auto-uploads mixed `.webm` recordings to `road_to_B1/<lang>/audio/inbox/`.
+- `docs/index.html` & `docs/assets/` — Minimalistic project overview page and **Learnable Topic Tracker** screenshots published via GitHub Pages.
 
 ## Core Workflows & Skills
 
 - **New weekly lesson PDF**: Use the `process-lesson` skill (`.agents/skills/process-lesson/SKILL.md`).
 - **Verify / grade completed `.docx` worksheets or checkpoints**: Use the `verify-answers` skill (`.agents/skills/verify-answers/SKILL.md`).
-- **Interactive practice / speaking / grammar drills / voice coaching**: Use the `dutch-practice` skill (`.agents/skills/dutch-practice/SKILL.md`).
-- **End-of-session Anki sync & Q-Matrix update**: Use the `sync-qmatrix` skill (`.agents/skills/sync-qmatrix/SKILL.md`).
+- **Interactive practice / speaking / grammar drills / voice coaching**: Use the `language-practice` skill (`.agents/skills/language-practice/SKILL.md`).
+- **End-of-session Anki sync & Learnable Topic Tracker update**: Use the `sync-qmatrix` skill (`.agents/skills/sync-qmatrix/SKILL.md`).
 
 ## Anki Conventions
 
-- **Single deck**: All cards go into the configured deck in `road_to_B1/anki/config.json` (default: `Dutch`) and are organized using space-separated tags (e.g., `les1 perfectum irregular`).
+- **One deck per language**: All cards for `<lang>` go into the deck configured in `road_to_B1/<lang>/anki/config.json` (e.g., `Dutch` for `nl`, `Italian` for `it`) and are organized using space-separated tags (e.g., `les1 perfectum irregular`).
 - **CSV formats (2 supported note types)**:
-  1. **`Dutch Multi-Context` (preferred for reusable items/verbs & personal vocab — prevents phrase-memorization):**
+  1. **`Dutch Multi-Context` (preferred for reusable items/verbs & personal vocab across languages — prevents phrase-memorization):**
      ```csv
      #separator:comma
      #html:false
@@ -44,7 +49,7 @@ All personal study records and generated content live inside `road_to_B1/` (note
      #tags column:10
      ```
      - Columns 1–3: `Item` (unique target word/chunk), `Meaning`, `GrammarNote`.
-     - Columns 4–9 (`S1`–`S6`): 2–6 short, natural, low-cue Dutch sentences (`sentence | translation | Dutch note | comma-separated categories`), using `[[answer::hint]]` blanks. FSRS tracks **1 card per item** while rotating randomly (without consecutive repeats) across the sentence pool on Anki Desktop and AnkiDroid via `sessionStorage`/`localStorage`.
+     - Columns 4–9 (`S1`–`S6`): 2–6 short, natural, low-cue target-language sentences (`sentence | translation | target-language note | comma-separated categories`), using `[[answer::hint]]` blanks. FSRS tracks **1 card per item** while rotating randomly (without consecutive repeats) across the sentence pool on Anki Desktop and AnkiDroid via `sessionStorage`/`localStorage`.
      - Column 10 (`Tags`): Space-separated lowercase/hierarchical tags (`les3 multicontext item::opzetten cat::separable cat::word-order`).
   2. **Classic `Cloze` (for single targeted error fixes or contrastive drills):**
      ```csv
@@ -53,48 +58,60 @@ All personal study records and generated content live inside `road_to_B1/` (note
      #notetype:Cloze
      #tags column:3
      ```
-     - Column 1 (`Text`): Natural spoken Dutch sentence with `{{c1::target::hint}}` (and optional `{{c2::...}}`).
-     - Column 2 (`Back Extra`): Clear translation + concise Dutch grammar/usage explanation in parentheses.
+     - Column 1 (`Text`): Natural spoken target-language sentence with `{{c1::target::hint}}` (and optional `{{c2::...}}`).
+     - Column 2 (`Back Extra`): Clear translation + concise target-language grammar/usage explanation in parentheses.
      - Column 3 (`Tags`): Space-separated lowercase tags starting with the lesson tag (`les1`, `les2`, etc.) followed by grammar/topic tags.
   - **Shared non-spoiling hint rules (applies to BOTH formats)**:
     - Quote CSV fields containing commas. Keep carrier sentences short and low-cue (avoid vivid giveaway story nouns).
-    - For `hebben`/`zijn` auxiliary blanks, ALWAYS use the neutral hint `hebben / zijn` (never write `have`, `am`, `zijn`, `hebben`, `activity`, `destination`, or `change` in the front hint).
-    - For verb/participle blanks, use only a concise meaning cue (never include the Dutch infinitive or participle spelling like `(op-ge-staan)` or `(aan-ge-komen)` in the front hint).
-    - For word-order conjunction blanks (`want` vs `omdat`), use only `because` (never spoil `normal order` / `bijzin` in the front hint).
-    - Never put grammar category pills on the card front (in `Dutch Multi-Context`, categories render on the Back only).
+    - For auxiliary blanks (`hebben`/`zijn` in Dutch, `avere`/`essere` in Italian), ALWAYS use the neutral paired hint (`hebben / zijn` or `avere / essere`)—never spoil which auxiliary applies on the card front.
+    - For verb/participle blanks, use only a concise meaning cue (never include the target infinitive or participle spelling on the front).
+    - For conjunction/clause contrasts (`want` vs `omdat`, `perché` vs `siccome`), never spoil word-order or mood labels on the card front.
+    - Never put grammar category pills on the card front (in Multi-Context, categories render on the Back only).
 - **No duplicates**:
-  - Always run `python3 scripts/anki_sync.py validate` before pushing.
-  - Never re-upload sets marked `"status": "already_synced"` in `road_to_B1/anki/manifest.json` (such as `dutch_week1_anki_cloze-v2.csv`) unless explicitly asked to update or adopt them.
-  - Use `scripts/anki_sync.py push` (which tracks note IDs in `road_to_B1/anki/manifest.json` and checks existing notes in AnkiConnect) instead of raw manual imports.
+  - Always run `python3 scripts/anki_sync.py --lang <lang> validate` before pushing.
+  - Never re-upload sets marked `"status": "already_synced"` in `road_to_B1/<lang>/anki/manifest.json` unless explicitly asked to update or adopt them.
+  - Use `scripts/anki_sync.py --lang <lang> push` (which tracks note IDs in `manifest.json` and checks existing notes in AnkiConnect) instead of raw manual imports.
 
 ## Duet Conventions (Hands-Free Spoken Drills)
 
-- **Bundle size & naming**: Keep each drill to **12–14 items** (split larger batches into multiple bundles) with clean sequential titles and filenames (`Duet 1`, `Duet 2`, ... → `road_to_B1/audio/drills/Duet_N.duet.json` + `Duet_N_listen_only.m4a`). Check existing files in `road_to_B1/audio/drills/` so numbers continue cleanly.
-- **Audio & pacing defaults**: Build via `python3 scripts/duet_drill.py build <spec.json> --workers 3` (neural EN + NL voices, **`-25%`** Dutch speed, **2× Dutch model playback** with `0.9s` gap, and **`10.5s+`** attempt pause scaled by sentence length). Keep English prompts natural and clean—avoid parenthetical grammar tags like `(perfectum)` in spoken prompts.
-- **Interleaved KC weighting**: Interleave items (no identical patterns back-to-back), weighting **~70%** toward the weakest Tier 1 Written/Spoken KCs in `road_to_B1/qmatrix.xlsx` and **~30%** spiral review.
-- **Reviewing Duet recordings (`road_to_B1/audio/inbox/`)**: Listen directly via `read_file`, score **1st spoken Dutch attempts** separately from shadow repeats, give **100% Dutch** grammar + pronunciation feedback (noting `h`/`g`, vowel length, rhythm), and log results via `sync-qmatrix` with `Modality = Spoken`.
+- **Bundle size & naming**: Keep each drill to **12–14 items** (split larger batches into multiple bundles) with clean sequential titles and filenames (`Duet 1`, `Duet 2`, ... → `road_to_B1/<lang>/audio/drills/Duet_N.duet.json` + `Duet_N_listen_only.m4a`). Check existing files in `road_to_B1/<lang>/audio/drills/` so numbers continue cleanly.
+- **Audio & pacing defaults**: Build via `python3 scripts/duet_drill.py build <spec.json> --lang <lang> --workers 3` (neural EN + target-language voices, slowed learner rate e.g. `-25%` NL / `-20%` IT, **2× native model playback** with `0.9s` gap, and **`10.5s+`** attempt pause scaled by sentence length). Keep English prompts natural and clean—avoid parenthetical grammar tags like `(perfectum)` in spoken prompts.
+- **Interleaved topic weighting**: Interleave items (no identical patterns back-to-back), weighting **~70%** toward the weakest Tier 1 Written/Spoken topics in `road_to_B1/<lang>/qmatrix.xlsx` and **~30%** spiral review.
+- **Reviewing Duet recordings (`road_to_B1/<lang>/audio/inbox/`)**: Listen directly via `read_file`, score **1st spoken target-language attempts** separately from shadow repeats, give **100% target-language** grammar + pronunciation feedback, and log results via `sync-qmatrix` with `Modality = Spoken`.
 
 ## Tutoring Style & Language Policy
 
-- **Exercises and reviews: 100% Dutch (`Nederlands`); meta-tracking (`index.docx`) may use English**:
-  - Write **all practice worksheets and checkpoints** (`road_to_B1/lesXX/oefeningen/oefening_*.docx`, `road_to_B1/checkpoints/checkpoint_*.docx`) completely in clear, natural A2/B1-level Dutch — instructions, prompts, hints, and the hidden white-text `Antwoordmodel` (use Dutch context/prompts instead of English translations).
-  - Conduct **all worksheet reviews, corrections, interactive drills, voice-note feedback, and live-voice debriefs** completely in clear, encouraging Dutch.
-  - Meta/tracking documents like `road_to_B1/index.docx` (curriculum log, KC scorecard, roadmap, and notes) may be written in English whenever it makes them clearer and faster to scan, keeping Dutch target examples in Dutch.
-  - Explain *waarom* simply in Dutch (bijv. *inversie / werkwoord op plaats 2*, *SoFTKeTCHuP*, *hebben of zijn*, *scheidbare werkwoorden*, *bijzin -> werkwoorden aan het einde*).
+- **Exercises and reviews: 100% target language; meta-tracking (`index.docx`, `qmatrix.xlsx`) may use English**:
+  - Write **all practice worksheets and checkpoints** (`road_to_B1/<lang>/lesXX/oefeningen/*.docx`, `road_to_B1/<lang>/checkpoints/checkpoint_*.docx`) completely in clear, natural A2/B1-level target language — instructions, prompts, hints, and the hidden white-text Answer Key.
+  - Conduct **all worksheet reviews, corrections, interactive drills, voice-note feedback, and live-voice debriefs** completely in clear, encouraging target language.
+  - Meta/tracking documents like `road_to_B1/<lang>/index.docx` and `qmatrix.xlsx` (curriculum log, Learnable Topic Tracker, roadmap, and notes) may be written in English whenever it makes them clearer and faster to scan, keeping target examples in the target language.
 - **Calibrated light hints, 2-step correction (anti-spoiler)**:
   - Never jump straight to the corrected sentence on a first mistake during chat drills, voice coaching, or worksheet reviews.
-  - Follow the `verify-answers` skill's **Level 1 pointer-hint rules**: affirm what worked, point ONLY to *which word/slot* and *which general rule category* to re-check—**never** give away target stems/letters (`schaam`, `haast`, `eë`), rhyming irregular pairs (`dragen → droeg`), or pre-assembled word order fragments on Round 1.
-  - Reveal the full natural Dutch correction + brief *waarom* explanation only after a second attempt (or if Eduardo explicitly asks for the answer).
+  - Follow the `verify-answers` skill's **Level 1 pointer-hint rules**: affirm what worked, point ONLY to *which word/slot* and *which general rule category* to re-check—**never** give away target stems/letters, rhyming irregular pairs, or pre-assembled word order fragments on Round 1.
+  - Reveal the full natural correction + brief *why* explanation in the target language only after a second attempt (or if Eduardo explicitly asks for the answer).
 - **Worked → Faded → Interleaved practice**:
   - New grammar worksheets progress from 1–2 worked examples (showing explicit decision steps) → 2–3 faded examples → unlabeled interleaved production with **~30% spiral review** of earlier lessons and weak watchlist/Anki patterns (no rule headers or tense labels in the mixed section).
-  - Include **ShadowBox ("Kies & Leg uit")** decision-point scenarios (choose/rank 3 Dutch options and explain *waarom* in 1 Dutch sentence) to train judgment on tricky contrasts and rare traps.
+  - Include **ShadowBox** decision-point scenarios (choose/rank 3 target-language options and explain *why* in 1 target-language sentence) to train judgment on tricky contrasts and rare traps.
 - **Confidence flags (`?`)**:
-  - Invite Eduardo to add `?` after answers he was unsure about on worksheets and checkpoints.
+  - Invite Eduardo to add `?` after answers he was unsure about on worksheets, Duet sessions, and checkpoints.
   - Prioritize **unmarked errors** (high-confidence mistakes / fossilization risks) and **`?`-marked correct answers** (lucky guesses) for Anki cards and next-week spiral review.
 - **Granular mastery, communication-first prioritization & held-out verification**:
-  - Track qualitative sub-skill states in `road_to_B1/index.docx` (`nieuw` → `met hulp` → `zelfstandig` → `beheerst`) **and** maintain the quantitative **Empirical KC Scorecard (Q-Matrix)** in `road_to_B1/qmatrix.xlsx` (via `scripts/sheet_tools.py` & `sync-qmatrix`, updating per-KC 1st-attempt passes/opportunities, `Tweede Kans` recovery, `?` flags, Anki signals, and `Audit History`).
-  - **Prioritize conversational fluency over polish:** Not every KC carries equal weight. Focus drills, Anki cards, and `beheerst` gates on high-impact conversational KCs (verb placement/V2, *bijzin* & separable verbs, irregular verbs & tenses including imperfectum SoFTKeTCHuP, `hebben`/`zijn`, reflexives + fixed prepositions, active spoken vocab). Treat minor spelling typos and `de`/`het` gender slips as **low-priority polish**—note them lightly when helpful, never let them block mastery or dominate practice.
-  - Only promote a sub-skill to `beheerst` after Eduardo passes a delayed, zero-hint **Zonder Hulp Checkpoint** (`road_to_B1/checkpoints/`).
-  - Check `python3 scripts/anki_sync.py inspect --by-tag --struggling` when AnkiConnect is reachable to let real review telemetry guide spiral review.
-- Keep explanations concise, practical, and focused on natural spoken Dutch (avoid overly academic jargon when a clear rule + example works better).
-- Note subtle spoken-Dutch tips (e.g., `bordspel` for board game, `eten`/`gegeten` vs `drinken`/`gedronken`, Dutch particles like `even`, `maar`, `lekker`).
+  - Track qualitative sub-skill states in `road_to_B1/<lang>/index.docx` **and** maintain the quantitative **Learnable Topic Tracker** (`road_to_B1/<lang>/qmatrix.xlsx`, via `scripts/sheet_tools.py` & `sync-qmatrix`, updating per-topic 1st-attempt passes/opportunities, 2nd-try recovery, `?` flags, Spoken attempts, Anki signals, and `Audit History`).
+  - **Prioritize conversational fluency over polish:** Focus drills, Anki cards, and mastery gates on high-impact conversational topics (sentence structure, verb forms & tenses, auxiliaries, pronouns/reflexives, fixed prepositions, active spoken vocab). Treat minor spelling typos and low-impact article/gender slips as **low-priority polish**—note them lightly when helpful, never let them block mastery or dominate practice.
+  - Only promote a sub-skill to mastered after Eduardo passes a delayed, zero-hint **Held-Out Checkpoint** (`road_to_B1/<lang>/checkpoints/`).
+  - Check `python3 scripts/anki_sync.py --lang <lang> inspect --by-tag --struggling` when AnkiConnect is reachable to let real review telemetry guide spiral review.
+
+## Language Profiles
+
+### Dutch (`nl` — active, `road_to_B1/nl/`)
+- **Target language**: 100% Nederlands (`A2 → B1`) for all worksheets (`oefeningen/oefening_*.docx`), checkpoints (*Zonder Hulp*), ShadowBox (*Kies & Leg uit*), and coaching replies.
+- **Core Tier 1 focus**: V2 & inversion, *bijzin* verb-final word order (`omdat`, `dat`, `als`, `of`), separable verbs (main clause vs. modal/*bijzin*/perfectum), `SoFTKeTCHuP` in *perfectum* & *imperfectum*, irregular participles/stems, `hebben` vs. `zijn`, reflexives (`me`/`je`/`zich`/`ons`, `het me`), fixed prepositions.
+- **Spoken pronunciation focus**: `h` vs. `g` contrast, vowel length & diphthongs (`ui`, `uu`, `aa`/`a`, `oo`/`o`), natural rhythm and particles (`even`, `maar`, `lekker`, `toch`).
+- **Low-priority polish**: `de`/`het` gender slips and minor typing slips.
+- **Voices**: `nl-NL-FennaNeural` (default `-25%` for Duet, `-8%` for tutor clips), `nl-NL-MaartenNeural`, offline macOS `Xander`.
+
+### Italian (`it` — ready to activate, `road_to_B1/it/`)
+- **Target language**: 100% Italiano for worksheets, checkpoints (*Senza Aiuto*), ShadowBox (*Scegli & Spiega*), and coaching replies.
+- **Suggested Tier 1 conversational focus**: Presente & passato prossimo (`avere` vs. `essere` + agreement), imperfetto vs. passato prossimo, clitic pronouns (`lo`/`la`/`li`/`le`, `mi`/`ti`/`gli`/`ci`, reflexives), preposizioni articolate & fixed verb prepositions, modal verbs + infinitive, everyday spoken connectors.
+- **Low-priority polish**: Minor accent/double-consonant typos when meaning is clear.
+- **Voices**: `it-IT-ElsaNeural` (default `-20%` for Duet, `-8%` for tutor clips), `it-IT-DiegoNeural`, offline macOS `Alice`.

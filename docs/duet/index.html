@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Dutch Duet — Hands-Free Spoken Drill</title>
+  <title>Language Duet — Personalized Language Tutor</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -185,8 +185,8 @@
   <main>
     <header class="row between">
       <div>
-        <h1>Dutch Duet</h1>
-        <div class="sub">EN prompt &rarr; your NL try &rarr; native NL &rarr; shadow</div>
+        <h1>Language Duet</h1>
+        <div id="header-sub" class="sub">EN prompt &rarr; your NL try &rarr; native NL &rarr; shadow</div>
       </div>
       <span id="drive-pill" class="pill">Drive: Off</span>
     </header>
@@ -200,8 +200,16 @@
       <!-- Google Drive Direct Sync -->
       <div id="drive-section">
         <div class="row between">
-          <strong style="font-size: 15px;">Google Drive (road_to_B1/audio/)</strong>
+          <strong id="drive-heading" style="font-size: 15px;">Google Drive (road_to_B1/nl/audio/)</strong>
           <button id="drive-config-btn" class="btn btn-sm">Setup Client ID</button>
+        </div>
+
+        <div class="row between" style="margin-top: 10px;">
+          <label for="lang-select" class="sub" style="font-size: 13px; color: var(--text);">Language</label>
+          <select id="lang-select" class="input" style="width: auto; min-width: 155px; padding: 7px 10px; font-size: 13px;">
+            <option value="nl">NL &middot; Dutch</option>
+            <option value="it">IT &middot; Italian</option>
+          </select>
         </div>
 
         <div id="drive-config-box" class="hidden" style="margin-top: 10px;">
@@ -250,7 +258,7 @@
             <input id="autoupload-toggle" type="checkbox" checked style="width:20px;height:20px;" />
           </div>
           <div class="toggle-row">
-            <label for="eyesfree-toggle">Eyes-free (hide Dutch until reveal)</label>
+            <label for="eyesfree-toggle">Eyes-free (hide target until reveal)</label>
             <input id="eyesfree-toggle" type="checkbox" checked style="width:20px;height:20px;" />
           </div>
           <div class="toggle-row">
@@ -348,7 +356,12 @@
     var TOKEN_KEY = "dutch_duet_google_token";
     var TOKEN_EXP_KEY = "dutch_duet_google_token_exp";
     var EMAIL_KEY = "dutch_duet_google_email";
+    var LANG_KEY = "language_duet_active_lang";
     var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
+    var KNOWN_LANGS = { nl: "Dutch", it: "Italian", es: "Spanish", fr: "French", de: "German" };
+    var currentLang = (localStorage.getItem(LANG_KEY) || "nl").toLowerCase();
+    var rootFolderId = "";
+    var langFoldersCache = {};
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       navigator.serviceWorker.register("./sw.js").catch(function() {});
@@ -360,6 +373,9 @@
     }
 
     // DOM refs
+    var headerSub = document.getElementById("header-sub");
+    var driveHeading = document.getElementById("drive-heading");
+    var langSelect = document.getElementById("lang-select");
     var drivePill = document.getElementById("drive-pill");
     var driveConfigBtn = document.getElementById("drive-config-btn");
     var driveConfigBox = document.getElementById("drive-config-box");
@@ -632,20 +648,77 @@
       return data.id;
     }
 
+    function ensureLangOption(code) {
+      var lc = String(code || "").toLowerCase();
+      if (!lc) return;
+      var exists = Array.prototype.some.call(langSelect.options, function(o) { return o.value === lc; });
+      if (!exists) {
+        var opt = document.createElement("option");
+        opt.value = lc;
+        opt.textContent = lc.toUpperCase() + " \u00b7 " + (KNOWN_LANGS[lc] || lc.toUpperCase());
+        langSelect.appendChild(opt);
+      }
+    }
+
+    function updateLangUI() {
+      ensureLangOption(currentLang);
+      langSelect.value = currentLang;
+      var code = currentLang.toUpperCase();
+      headerSub.textContent = "EN prompt \u2192 your " + code + " try \u2192 native " + code + " \u2192 shadow";
+      driveHeading.textContent = "Google Drive (road_to_B1/" + currentLang + "/audio/)";
+    }
+    updateLangUI();
+
+    langSelect.addEventListener("change", function() {
+      currentLang = (langSelect.value || "nl").toLowerCase();
+      localStorage.setItem(LANG_KEY, currentLang);
+      drillsFolderId = "";
+      inboxFolderId = "";
+      bundle = null;
+      drillInfo.classList.add("hidden");
+      updateLangUI();
+      if (accessToken && Date.now() < tokenExpiryMs - 60000) {
+        listDriveDrills().catch(function(e) { driveStatus.textContent = e.message; });
+      }
+    });
+
+    async function discoverLanguageFolders(rootId) {
+      var q = "'" + rootId + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+      var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id,name)&pageSize=30";
+      var resp = await driveFetch(url);
+      var data = await resp.json();
+      (data.files || []).forEach(function(f) {
+        if (/^[a-z]{2,5}$/i.test(f.name) && f.name.toLowerCase() !== "audio") {
+          ensureLangOption(f.name.toLowerCase());
+        }
+      });
+      langSelect.value = currentLang;
+    }
+
     async function resolveAudioFolders() {
-      if (drillsFolderId && inboxFolderId) return;
-      var rootId = await findFolder("road_to_B1", "");
-      if (!rootId) throw new Error("Could not find folder 'road_to_B1' in Google Drive.");
-      var audioId = await findFolder("audio", rootId);
-      if (!audioId) audioId = await createFolder("audio", rootId);
+      if (langFoldersCache[currentLang]) {
+        drillsFolderId = langFoldersCache[currentLang].drillsId;
+        inboxFolderId = langFoldersCache[currentLang].inboxId;
+        return;
+      }
+      if (!rootFolderId) {
+        rootFolderId = await findFolder("road_to_B1", "");
+        if (!rootFolderId) throw new Error("Could not find folder 'road_to_B1' in Google Drive.");
+        await discoverLanguageFolders(rootFolderId);
+      }
+      var langId = await findFolder(currentLang, rootFolderId);
+      if (!langId) langId = await createFolder(currentLang, rootFolderId);
+      var audioId = await findFolder("audio", langId);
+      if (!audioId) audioId = await createFolder("audio", langId);
       drillsFolderId = await findFolder("drills", audioId);
       if (!drillsFolderId) drillsFolderId = await createFolder("drills", audioId);
       inboxFolderId = await findFolder("inbox", audioId);
       if (!inboxFolderId) inboxFolderId = await createFolder("inbox", audioId);
+      langFoldersCache[currentLang] = { drillsId: drillsFolderId, inboxId: inboxFolderId };
     }
 
     async function listDriveDrills() {
-      driveStatus.textContent = "Loading drills from road_to_B1/audio/drills/...";
+      driveStatus.textContent = "Loading drills from road_to_B1/" + currentLang + "/audio/drills/...";
       await resolveAudioFolders();
       var q = "'" + drillsFolderId + "' in parents and name contains '.duet.json' and trashed = false";
       var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime desc&pageSize=20";
@@ -655,7 +728,7 @@
 
       driveDrillsEl.innerHTML = "";
       if (!files.length) {
-        driveStatus.textContent = "Connected! No .duet.json files found in road_to_B1/audio/drills/ yet.";
+        driveStatus.textContent = "Connected! No .duet.json files found in road_to_B1/" + currentLang + "/audio/drills/ yet.";
         driveDrillsEl.classList.add("hidden");
         return;
       }
@@ -741,9 +814,14 @@
         return;
       }
       bundle = parsed;
+      if (bundle.lang) {
+        currentLang = String(bundle.lang).toLowerCase();
+        localStorage.setItem(LANG_KEY, currentLang);
+        updateLangUI();
+      }
       drillTitle.textContent = bundle.title || bundle.id || sourceName;
       drillCount.textContent = bundle.items.length + " items";
-      drillKcs.textContent = bundle.focus_kcs && bundle.focus_kcs.length ? "Focus KCs: " + bundle.focus_kcs.join(", ") : "";
+      drillKcs.textContent = bundle.focus_kcs && bundle.focus_kcs.length ? "Focus topics: " + bundle.focus_kcs.join(", ") : "";
       drillInfo.classList.remove("hidden");
       updateStartLabel();
     }
@@ -896,7 +974,7 @@
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: "Item " + itemNum + "/" + total + " \u2014 " + phaseLabel,
-          artist: "Dutch Duet",
+          artist: "Language Duet",
           album: (bundle && bundle.title) || "Spoken Drill"
         });
       } catch (_) {}
@@ -1027,7 +1105,7 @@
           var logBlob = new Blob([JSON.stringify(sessionLog, null, 2)], { type: "application/json" });
           await uploadBlobToDrive(logBlob, logName, "application/json");
         }
-        uploadOk.textContent = "Uploaded to road_to_B1/audio/inbox/" + lastAudioFilename + " \u2713";
+        uploadOk.textContent = "Uploaded to road_to_B1/" + currentLang + "/audio/inbox/" + lastAudioFilename + " \u2713";
         uploadOk.classList.remove("hidden");
         driveUploadBtn.textContent = "Uploaded to Drive \u2713";
       } catch (err) {
@@ -1113,6 +1191,7 @@
       await acquireWakeLock();
       if (analyser) startMicMeter();
 
+      var langCode = (bundle.lang_code || (bundle.lang ? String(bundle.lang).toUpperCase() : currentLang.toUpperCase()));
       var pace = parseFloat(paceRange.value);
       var i = 0;
       while (i < bundle.items.length && !stopRequested) {
@@ -1120,13 +1199,15 @@
         jumpDelta = 0;
         itemStartedAtMs = performance.now();
         var item = bundle.items[i];
-        var itemRecord = { id: item.id, en: item.en, nl: item.nl, kcs: item.kcs, unsure: false, t_start: nowRelSec() };
+        var targetText = item.target || item.nl || "";
+        var targetAudioB64 = item.target_audio_b64 || item.nl_audio_b64;
+        var itemRecord = { id: item.id, lang: currentLang, en: item.en, target: targetText, kcs: item.kcs, unsure: false, t_start: nowRelSec() };
         sessionLog.items.push(itemRecord);
 
         progressPill.textContent = "Item " + (i + 1) + " / " + bundle.items.length;
         flagBtn.textContent = "Mark ? (Unsure)";
         enDisplay.textContent = item.en;
-        nlDisplay.textContent = item.nl;
+        nlDisplay.textContent = targetText;
         noteDisplay.textContent = item.note || "";
         if (eyesfreeToggle.checked) {
           nlDisplay.classList.add("hidden");
@@ -1149,11 +1230,11 @@
           continue;
         }
 
-        // Beat 2: Your Turn (NL)
+        // Beat 2: Your Turn
         await waitWhilePaused();
         if (stopRequested) break;
-        setPhase("2. Your Turn (NL)", "pill-try", "#22c55e");
-        updateMediaSessionMetadata(i + 1, bundle.items.length, "Your Turn (NL)");
+        setPhase("2. Your Turn (" + langCode + ")", "pill-try", "#22c55e");
+        updateMediaSessionMetadata(i + 1, bundle.items.length, "Your Turn (" + langCode + ")");
         beatAdvanceRequested = false;
         await playChime(660, 0.14);
         itemRecord.t_attempt_start = nowRelSec();
@@ -1165,24 +1246,26 @@
           continue;
         }
 
-        // Beat 3: Native NL model (repeated bundle.nl_repeats times, default 2)
+        // Beat 3: Native model (repeated bundle.target_repeats || bundle.nl_repeats times, default 2)
         await waitWhilePaused();
         if (stopRequested) break;
         nlDisplay.classList.remove("hidden");
         if (item.note) noteDisplay.classList.remove("hidden");
-        var nlReps = Math.max(1, parseInt(bundle.nl_repeats || 2, 10));
-        var nlGap = typeof bundle.nl_repeat_gap_s === "number" ? bundle.nl_repeat_gap_s : 0.9;
+        var targetReps = Math.max(1, parseInt(bundle.target_repeats || bundle.nl_repeats || 2, 10));
+        var targetGap = typeof bundle.target_repeat_gap_s === "number"
+          ? bundle.target_repeat_gap_s
+          : (typeof bundle.nl_repeat_gap_s === "number" ? bundle.nl_repeat_gap_s : 0.9);
         beatAdvanceRequested = false;
-        for (var rep = 0; rep < nlReps; rep++) {
+        for (var rep = 0; rep < targetReps; rep++) {
           await waitWhilePaused();
           if (stopRequested || beatAdvanceRequested || jumpDelta !== 0) break;
-          var repLabel = nlReps > 1 ? ("3. Native NL (" + (rep + 1) + "/" + nlReps + ")") : "3. Native NL";
+          var repLabel = targetReps > 1 ? ("3. Native " + langCode + " (" + (rep + 1) + "/" + targetReps + ")") : ("3. Native " + langCode);
           setPhase(repLabel, "pill-nl", "#a855f7");
           updateMediaSessionMetadata(i + 1, bundle.items.length, repLabel);
-          await playB64Clip(item.nl_audio_b64);
+          await playB64Clip(targetAudioB64);
           if (stopRequested || beatAdvanceRequested || jumpDelta !== 0) break;
-          if (rep < nlReps - 1) {
-            await waitWithProgress(nlGap, true);
+          if (rep < targetReps - 1) {
+            await waitWithProgress(targetGap, true);
           }
         }
         if (stopRequested) break;
@@ -1191,11 +1274,11 @@
           continue;
         }
 
-        // Beat 4: Shadow (NL)
+        // Beat 4: Shadow
         await waitWhilePaused();
         if (stopRequested) break;
-        setPhase("4. Shadow (NL)", "pill-shadow", "#f59e0b");
-        updateMediaSessionMetadata(i + 1, bundle.items.length, "Shadow (NL)");
+        setPhase("4. Shadow (" + langCode + ")", "pill-shadow", "#f59e0b");
+        updateMediaSessionMetadata(i + 1, bundle.items.length, "Shadow (" + langCode + ")");
         beatAdvanceRequested = false;
         await playChime(520, 0.11);
         itemRecord.t_shadow_start = nowRelSec();
@@ -1274,7 +1357,7 @@
         if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
           shareBtn.classList.remove("hidden");
           shareBtn.onclick = async function() {
-            try { await navigator.share({ files: [fileObj], title: "Dutch Duet Recording" }); } catch (_) {}
+            try { await navigator.share({ files: [fileObj], title: "Language Duet Recording" }); } catch (_) {}
           };
         } else {
           shareBtn.classList.add("hidden");
@@ -1300,7 +1383,7 @@
         sessionLog.items.forEach(function(it) {
           if (it.unsure) {
             var li = document.createElement("li");
-            li.textContent = "#" + it.id + ": " + it.nl;
+            li.textContent = "#" + it.id + ": " + (it.target || it.nl || "");
             flagsList.appendChild(li);
           }
         });

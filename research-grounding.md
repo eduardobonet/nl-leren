@@ -1,21 +1,22 @@
-# Scientific Grounding: AI-Assisted Dutch Tutoring (A2 → B1)
+# Scientific Grounding: Personalized Language Tutor (A2 → B1)
 
 ## Goal
 
-Accelerate practical spoken and written Dutch proficiency from A2 to B1 between weekly human tutoring sessions—without letting AI assistance create an illusion of competence that collapses when speaking or writing unaided.
+Accelerate practical spoken and written proficiency from A2 to B1 between weekly human tutoring sessions (validated first on Dutch `road_to_B1/nl/`, designed to generalize across languages such as Italian `road_to_B1/it/`)—without letting AI assistance create an illusion of competence that collapses when speaking or writing unaided.
 
 The core bottleneck between weekly lessons is **active, high-signal retrieval and judgment**: passive re-reading feels productive, blocked exercises telegraph which rule to use, and unguarded AI chat hands out corrected sentences instead of building independent production.
 
 ## Proposed Approach
 
-A structured tutoring workflow combining:
-- **Real tutor lessons & *Code+ Deel 3*** as the curriculum ground truth (`road_to_B1/lesXX/`).
+A structured, multi-language tutoring workflow (`road_to_B1/<lang>/`) combining:
+- **Real tutor lessons & core textbooks** as the curriculum ground truth (`road_to_B1/<lang>/lesXX/`).
 - **Worked → faded → interleaved worksheets** with ~30% spiral review (`process-lesson` skill).
-- **Hints-first, 2-step coaching & calibrated answer verification** in chat, voice notes, and worksheet reviews (`verify-answers` & `dutch-practice` skills — strict Level 1 pointer hints on Round 1 without spelling/stem/word-order spoilers).
-- **Anki spaced retrieval (`Dutch Multi-Context` + `Cloze`)** with rotating 4–6 low-cue sentence pools per item, non-spoiling hints, and per-tag telemetry (`scripts/anki_sync.py inspect --sync --by-tag`).
-- **Empirical KC / Q-Matrix workbook & communicative prioritization** (`road_to_B1/qmatrix.xlsx` via `scripts/sheet_tools.py` & `sync-qmatrix` skill, linked from `road_to_B1/index.docx`): per-KC credit assignment on multi-skill sentences (`1st attempt` vs. `Tweede Kans` + `?` flags), dated `Audit History`, data-driven KC splitting when transfer breaks, and Tier 1 (conversational foundation) → Tier 2 (B1 roadmap) → Tier 3 (low-priority polish) weighting.
-- **ShadowBox ("Kies & Leg uit")** decision-point judgment drills on recurring traps (`Aandachtspunten & Lastige Gevallen`).
-- **Delayed, zero-hint "Zonder Hulp" checkpoints** (`road_to_B1/checkpoints/`) as the gate for marking sub-skills `beheerst` in `road_to_B1/index.docx`.
+- **Hints-first, 2-step coaching & calibrated answer verification** in chat, voice notes, and worksheet reviews (`verify-answers` & `language-practice` skills — strict Level 1 pointer hints on Round 1 without spelling/stem/word-order spoilers).
+- **Anki spaced retrieval (Multi-Context + `Cloze`)** with rotating 4–6 low-cue sentence pools per item, non-spoiling hints, and per-tag telemetry (`scripts/anki_sync.py --lang <lang> inspect --sync --by-tag`).
+- **Hands-free Spoken Duet drills** (`scripts/duet_drill.py --lang <lang>` + `docs/duet/` PWA): 4-beat EN → target-language spoken production & shadowing with zero-echo recording to expose real-time spoken bottlenecks.
+- **Learnable Topic Tracker (Empirical Q-Matrix workbook) & communicative prioritization** (`road_to_B1/<lang>/qmatrix.xlsx` via `scripts/sheet_tools.py` & `sync-qmatrix` skill, linked from `road_to_B1/<lang>/index.docx`): per-topic credit assignment on multi-skill written & spoken sentences (`1st attempt` vs. `2nd try` + `?` flags), dated `Audit History`, data-driven topic splitting when transfer breaks, and Tier 1 (conversational foundation) → Tier 2 (B1 roadmap) → Tier 3 (low-priority polish) weighting.
+- **ShadowBox judgment drills** on recurring traps.
+- **Delayed, zero-hint held-out checkpoints** (`road_to_B1/<lang>/checkpoints/`) as the gate for marking sub-skills mastered in `road_to_B1/<lang>/index.docx`.
 
 ## Claims and Sources
 

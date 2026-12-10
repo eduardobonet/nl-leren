@@ -1,6 +1,6 @@
 {
-  "name": "Dutch Duet — Spoken Drill",
-  "short_name": "Dutch Duet",
+  "name": "Language Duet — Personalized Language Tutor",
+  "short_name": "Language Duet",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",
