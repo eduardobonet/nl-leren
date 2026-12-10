@@ -40,6 +40,11 @@ WEB_DIR = ROOT_DIR / "docs" / "duet"
 
 DEFAULT_EN_VOICE = "en-US-AndrewNeural"
 DEFAULT_NL_VOICE = "nl-NL-FennaNeural"
+DEFAULT_NL_RATE = "-25%"
+DEFAULT_NL_REPEATS = 2
+DEFAULT_NL_REPEAT_GAP_S = 0.9
+DEFAULT_BASE_ATTEMPT_S = 10.5
+DEFAULT_BASE_SHADOW_S = 4.0
 
 
 def find_edge_tts_bin() -> str | None:
@@ -109,10 +114,10 @@ def synth_clip(
 
 
 def estimate_pause_seconds(nl_text: str, base_attempt_s: float, base_shadow_s: float) -> tuple[float, float]:
-    """Scale pauses gently by Dutch sentence word count so longer clauses aren't rushed."""
+    """Scale pauses gently by Dutch sentence word count (+5s thinking buffer for attempt)."""
     words = len(nl_text.split())
-    attempt_s = round(max(base_attempt_s, 2.2 + 0.52 * words), 1)
-    shadow_s = round(max(base_shadow_s, 1.5 + 0.36 * words), 1)
+    attempt_s = round(max(base_attempt_s, 7.2 + 0.55 * words), 1)
+    shadow_s = round(max(base_shadow_s, 2.0 + 0.42 * words), 1)
     return attempt_s, shadow_s
 
 
@@ -154,6 +159,9 @@ def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) 
     ding_try = make_tone_pcm(660.0, 0.14, sample_rate)
     ding_shadow = make_tone_pcm(520.0, 0.11, sample_rate)
 
+    nl_repeats = max(1, int(bundle.get("nl_repeats", DEFAULT_NL_REPEATS)))
+    nl_gap_s = float(bundle.get("nl_repeat_gap_s", DEFAULT_NL_REPEAT_GAP_S))
+
     with wave.open(str(stitched_wav), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
@@ -166,15 +174,22 @@ def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) 
             en_wav = decode_to_pcm_wav(en_bytes, item["en_mime"], tmp_dir, f"i{item['id']}_en")
             nl_wav = decode_to_pcm_wav(nl_bytes, item["nl_mime"], tmp_dir, f"i{item['id']}_nl")
 
-            for wpath, after_chunks in (
-                (en_wav, [make_silence_pcm(0.35, sample_rate), ding_try, make_silence_pcm(item["attempt_s"], sample_rate)]),
-                (nl_wav, [make_silence_pcm(0.25, sample_rate), ding_shadow, make_silence_pcm(item["shadow_s"], sample_rate)]),
-            ):
-                with wave.open(str(wpath), "rb") as rf:
-                    wf.writeframes(rf.readframes(rf.getnframes()))
-                for ch in after_chunks:
-                    wf.writeframes(ch)
+            with wave.open(str(en_wav), "rb") as rf:
+                wf.writeframes(rf.readframes(rf.getnframes()))
+            wf.writeframes(make_silence_pcm(0.35, sample_rate))
+            wf.writeframes(ding_try)
+            wf.writeframes(make_silence_pcm(item["attempt_s"], sample_rate))
 
+            with wave.open(str(nl_wav), "rb") as rf:
+                nl_pcm = rf.readframes(rf.getnframes())
+            for rep in range(nl_repeats):
+                wf.writeframes(nl_pcm)
+                if rep < nl_repeats - 1:
+                    wf.writeframes(make_silence_pcm(nl_gap_s, sample_rate))
+
+            wf.writeframes(make_silence_pcm(0.25, sample_rate))
+            wf.writeframes(ding_shadow)
+            wf.writeframes(make_silence_pcm(item["shadow_s"], sample_rate))
             wf.writeframes(make_silence_pcm(0.6, sample_rate))
 
     out_m4a.parent.mkdir(parents=True, exist_ok=True)
@@ -200,9 +215,10 @@ def cmd_build(args: argparse.Namespace) -> int:
     drill_id = spec.get("id") or f"duet_{dt.date.today().isoformat()}_{spec_path.stem}"
     en_voice = args.en_voice or spec.get("en_voice", DEFAULT_EN_VOICE)
     nl_voice = args.nl_voice or spec.get("nl_voice", DEFAULT_NL_VOICE)
-    nl_rate = args.nl_rate or spec.get("nl_rate", "-8%")
-    base_attempt_s = float(args.attempt_s if args.attempt_s is not None else spec.get("base_attempt_s", 5.5))
-    base_shadow_s = float(args.shadow_s if args.shadow_s is not None else spec.get("base_shadow_s", 3.5))
+    nl_rate = args.nl_rate or spec.get("nl_rate", DEFAULT_NL_RATE)
+    nl_repeats = int(args.nl_repeats if getattr(args, "nl_repeats", None) is not None else spec.get("nl_repeats", DEFAULT_NL_REPEATS))
+    base_attempt_s = float(args.attempt_s if args.attempt_s is not None else spec.get("base_attempt_s", DEFAULT_BASE_ATTEMPT_S))
+    base_shadow_s = float(args.shadow_s if args.shadow_s is not None else spec.get("base_shadow_s", DEFAULT_BASE_SHADOW_S))
 
     out_json = Path(args.out) if args.out else (DRILLS_DIR / f"{drill_id}.duet.json")
     out_json.parent.mkdir(parents=True, exist_ok=True)
@@ -224,11 +240,11 @@ def cmd_build(args: argparse.Namespace) -> int:
                 shadow_s = float(item["shadow_s"])
 
             en_bytes, en_mime = synth_clip(
-                en_text, en_voice, "+0%", "Samantha", 175, tmp_dir, f"item{idx}_en",
+                en_text, en_voice, "-5%", "Samantha", 160, tmp_dir, f"item{idx}_en",
                 require_neural=args.require_neural,
             )
             nl_bytes, nl_mime = synth_clip(
-                nl_text, nl_voice, nl_rate, "Xander", 160, tmp_dir, f"item{idx}_nl",
+                nl_text, nl_voice, nl_rate, "Xander", 125, tmp_dir, f"item{idx}_nl",
                 require_neural=args.require_neural,
             )
             print(f"  [{idx:02d}/{len(items_in):02d}] Done: {nl_text[:58]}", flush=True)
@@ -261,6 +277,8 @@ def cmd_build(args: argparse.Namespace) -> int:
             "en_voice": en_voice,
             "nl_voice": nl_voice,
             "nl_rate": nl_rate,
+            "nl_repeats": nl_repeats,
+            "nl_repeat_gap_s": DEFAULT_NL_REPEAT_GAP_S,
             "items": items_out,
         }
 
@@ -303,9 +321,10 @@ def main() -> int:
     p_build.add_argument("--out", help="Destination .duet.json path (default: road_to_B1/audio/drills/<id>.duet.json)")
     p_build.add_argument("--en-voice", help=f"English edge-tts voice (default: {DEFAULT_EN_VOICE})")
     p_build.add_argument("--nl-voice", help=f"Dutch edge-tts voice (default: {DEFAULT_NL_VOICE})")
-    p_build.add_argument("--nl-rate", help="Dutch speaking rate (default: -8%%)")
-    p_build.add_argument("--attempt-s", type=float, help="Minimum attempt pause in seconds (default: 5.5)")
-    p_build.add_argument("--shadow-s", type=float, help="Minimum shadow pause in seconds (default: 3.5)")
+    p_build.add_argument("--nl-rate", help=f"Dutch speaking rate (default: {DEFAULT_NL_RATE.replace('%', '%%')})")
+    p_build.add_argument("--nl-repeats", type=int, help=f"How many times to play the Dutch model (default: {DEFAULT_NL_REPEATS})")
+    p_build.add_argument("--attempt-s", type=float, help=f"Minimum attempt pause in seconds (default: {DEFAULT_BASE_ATTEMPT_S})")
+    p_build.add_argument("--shadow-s", type=float, help=f"Minimum shadow pause in seconds (default: {DEFAULT_BASE_SHADOW_S})")
     p_build.add_argument("--no-m4a", action="store_true", help="Skip generating the standalone listen-only .m4a")
     p_build.add_argument("--workers", type=int, default=3, help="Concurrent TTS workers (default: 3)")
     p_build.add_argument("--require-neural", action="store_true", help="Fail fast if neural edge-tts is unreachable")

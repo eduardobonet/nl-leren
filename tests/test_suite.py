@@ -316,14 +316,25 @@ class TestSheetTools(unittest.TestCase):
 
 class TestDuetDrillAndTTS(unittest.TestCase):
     def test_pause_estimation_and_pcm(self) -> None:
-        a_short, s_short = duet_drill.estimate_pause_seconds("Ik voel me goed.", 5.5, 3.5)
+        a_short, s_short = duet_drill.estimate_pause_seconds("Ik voel me goed.", 10.5, 4.0)
         a_long, s_long = duet_drill.estimate_pause_seconds(
-            "Als jij je goed voorbereidt, haal je het examen zeker volgende week.", 5.5, 3.5
+            "Als jij je goed voorbereidt, haal je het examen zeker volgende week.", 10.5, 4.0
         )
+        self.assertGreaterEqual(a_short, 10.5)
         self.assertGreater(a_long, a_short)
         self.assertGreater(s_long, s_short)
         self.assertEqual(len(duet_drill.make_silence_pcm(0.5, 24000)), 24000)
         self.assertGreater(len(duet_drill.make_tone_pcm(660.0, 0.1, 24000)), 4000)
+
+    def test_all_cli_help_flags(self) -> None:
+        for script in ("anki_sync.py", "docx_tools.py", "sheet_tools.py", "dutch_tts.py", "duet_drill.py"):
+            res = subprocess.run([sys.executable, str(SCRIPTS_DIR / script), "--help"], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f"{script} --help failed: {res.stderr}")
+        res_sub = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "duet_drill.py"), "build", "--help"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(res_sub.returncode, 0, res_sub.stderr)
 
     def test_cmd_build_concurrent_ordering_with_mock_synth(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -350,6 +361,7 @@ class TestDuetDrillAndTTS(unittest.TestCase):
                 en_voice=None,
                 nl_voice=None,
                 nl_rate=None,
+                nl_repeats=None,
                 attempt_s=None,
                 shadow_s=None,
                 no_m4a=True,
@@ -360,10 +372,12 @@ class TestDuetDrillAndTTS(unittest.TestCase):
                 rc = duet_drill.cmd_build(args)
             self.assertEqual(rc, 0)
             bundle = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(bundle["nl_rate"], "-25%")
+            self.assertEqual(bundle["nl_repeats"], 2)
             self.assertEqual(len(bundle["items"]), 6)
-            # Concurrent workers must preserve exact item ordering 1..6
             for idx, item in enumerate(bundle["items"], start=1):
                 self.assertEqual(item["id"], idx)
+                self.assertGreaterEqual(item["attempt_s"], 10.5)
                 self.assertEqual(base64.b64decode(item["en_audio_b64"]).decode(), f"FAKE:Sentence {idx}")
                 self.assertEqual(base64.b64decode(item["nl_audio_b64"]).decode(), f"FAKE:Zin nummer {idx}.")
 
@@ -401,6 +415,8 @@ class TestDuetWebPWA(unittest.TestCase):
             "createMediaStreamDestination",
             "upload/drive/v3/files?uploadType=multipart",
             "wakeLock",
+            "nl_repeats",
+            "forceTimed",
         ):
             self.assertIn(needle, inline_js, f"Missing expected PWA hook: {needle}")
 
