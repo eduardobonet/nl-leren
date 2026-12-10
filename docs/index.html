@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#ffffff" />
   <title>Personalized Language Tutor</title>
-  <meta name="description" content="No gamification. Real evidence-backed learning built to augment IRL lessons. Your goals, your pace, using your own AI." />
+  <meta name="description"
+    content="No gamification. Real evidence-backed learning built to augment IRL lessons. Your goals, your pace, using your own AI." />
   <style>
     :root {
       --bg: #ffffff;
@@ -21,8 +23,14 @@
       --maxw: 1040px;
     }
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
@@ -32,7 +40,10 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    a { color: inherit; text-decoration: none; }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
 
     .container {
       width: 100%;
@@ -51,6 +62,7 @@
       -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
+
     .nav-inner {
       display: flex;
       align-items: center;
@@ -58,6 +70,7 @@
       gap: 16px;
       height: 60px;
     }
+
     .brand {
       display: inline-flex;
       align-items: center;
@@ -66,12 +79,14 @@
       font-size: 15px;
       letter-spacing: -0.02em;
     }
+
     .brand-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #2563eb;
     }
+
     .nav-links {
       display: flex;
       align-items: center;
@@ -80,7 +95,11 @@
       font-weight: 500;
       color: var(--muted);
     }
-    .nav-links a:hover { color: var(--ink); }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
     .nav-actions {
       display: flex;
       align-items: center;
@@ -101,15 +120,18 @@
       cursor: pointer;
       transition: background 0.14s ease, border-color 0.14s ease;
     }
+
     .btn:hover {
       background: var(--surface);
       border-color: var(--border-strong);
     }
+
     .btn-primary {
       background: var(--ink);
       border-color: var(--ink);
       color: #ffffff;
     }
+
     .btn-primary:hover {
       background: #1e293b;
       border-color: #1e293b;
@@ -120,7 +142,10 @@
       padding: 54px 0;
       border-bottom: 1px solid var(--border);
     }
-    section:last-of-type { border-bottom: none; }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
 
     .kicker {
       font-size: 11.5px;
@@ -130,6 +155,7 @@
       color: var(--muted);
       margin-bottom: 8px;
     }
+
     h1 {
       margin: 0 0 12px;
       font-size: clamp(28px, 4vw, 40px);
@@ -137,6 +163,7 @@
       letter-spacing: -0.03em;
       font-weight: 750;
     }
+
     h2 {
       margin: 0 0 8px;
       font-size: clamp(22px, 2.8vw, 28px);
@@ -144,6 +171,7 @@
       letter-spacing: -0.025em;
       font-weight: 700;
     }
+
     .subtitle {
       margin: 0;
       font-size: 16px;
@@ -159,6 +187,7 @@
       gap: 8px;
       margin-top: 16px;
     }
+
     .pill {
       display: inline-flex;
       align-items: center;
@@ -171,6 +200,7 @@
       background: var(--surface);
       color: var(--body);
     }
+
     .pill.active {
       background: #eff6ff;
       border-color: #bfdbfe;
@@ -182,17 +212,20 @@
       max-width: 720px;
       margin-bottom: 28px;
     }
+
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 14px;
     }
+
     .card-soft {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
     }
+
     .card-label {
       display: inline-block;
       font-size: 11px;
@@ -202,12 +235,14 @@
       color: var(--accent);
       margin-bottom: 6px;
     }
+
     .card-soft h3 {
       margin: 0 0 6px;
       font-size: 15px;
       font-weight: 650;
       letter-spacing: -0.01em;
     }
+
     .card-soft p {
       margin: 0;
       font-size: 13.5px;
@@ -225,10 +260,12 @@
       gap: 8px;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
+
     .path-card:hover {
       border-color: var(--border-strong);
       background: var(--surface);
     }
+
     .path-tag {
       font-size: 11px;
       font-weight: 600;
@@ -236,18 +273,21 @@
       letter-spacing: 0.05em;
       color: var(--muted);
     }
+
     .path-card h3 {
       margin: 0;
       font-size: 16px;
       font-weight: 650;
       letter-spacing: -0.015em;
     }
+
     .path-card p {
       margin: 0;
       font-size: 13.5px;
       color: var(--body);
       flex: 1;
     }
+
     .path-link {
       margin-top: 6px;
       font-size: 13px;
@@ -257,7 +297,11 @@
       align-items: center;
       gap: 4px;
     }
-    .path-link:hover { color: var(--accent-hover); text-decoration: underline; }
+
+    .path-link:hover {
+      color: var(--accent-hover);
+      text-decoration: underline;
+    }
 
     /* Learnable Topic Tracker */
     .tracker-box {
@@ -266,6 +310,7 @@
       border-radius: 16px;
       padding: 16px;
     }
+
     .tracker-bar {
       display: flex;
       align-items: center;
@@ -274,11 +319,13 @@
       flex-wrap: wrap;
       margin-bottom: 14px;
     }
+
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
+
     .tab-btn {
       appearance: none;
       border: 1px solid var(--border);
@@ -291,16 +338,23 @@
       cursor: pointer;
       transition: all 0.12s ease;
     }
-    .tab-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+
+    .tab-btn:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
     .tab-btn.active {
       background: var(--ink);
       border-color: var(--ink);
       color: #ffffff;
     }
+
     .zoom-hint {
       font-size: 12px;
       color: var(--muted);
     }
+
     .shot-stage {
       border-radius: 10px;
       overflow: hidden;
@@ -309,19 +363,30 @@
       cursor: zoom-in;
       box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
     }
-    .shot-panel { display: none; }
-    .shot-panel.active { display: block; }
+
+    .shot-panel {
+      display: none;
+    }
+
+    .shot-panel.active {
+      display: block;
+    }
+
     .shot-panel img {
       display: block;
       width: 100%;
       height: auto;
     }
+
     .shot-caption {
       margin: 12px 2px 2px;
       font-size: 13.5px;
       color: var(--body);
     }
-    .shot-caption strong { color: var(--ink); }
+
+    .shot-caption strong {
+      color: var(--ink);
+    }
 
     /* Agent Setup */
     .prompt-box {
@@ -336,12 +401,14 @@
       padding: 14px 16px;
       flex-wrap: wrap;
     }
+
     .prompt-code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 13px;
       color: var(--ink);
       word-break: break-word;
     }
+
     .setup-actions {
       margin-top: 16px;
       display: flex;
@@ -362,7 +429,11 @@
       padding: 24px;
       cursor: zoom-out;
     }
-    .lightbox.open { display: flex; }
+
+    .lightbox.open {
+      display: flex;
+    }
+
     .lightbox img {
       max-width: 96vw;
       max-height: 90vh;
@@ -370,6 +441,7 @@
       background: #ffffff;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
     }
+
     .lightbox-close {
       position: fixed;
       top: 18px;
@@ -391,6 +463,7 @@
       font-size: 13px;
       color: var(--muted);
     }
+
     .footer-inner {
       display: flex;
       align-items: center;
@@ -398,24 +471,43 @@
       gap: 16px;
       flex-wrap: wrap;
     }
+
     .footer-links {
       display: flex;
       flex-wrap: wrap;
       gap: 18px;
     }
-    .footer-links a:hover { color: var(--ink); }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
 
     @media (max-width: 860px) {
-      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
+
     @media (max-width: 600px) {
-      .nav-links { display: none; }
-      section { padding: 40px 0; }
-      .grid-3 { grid-template-columns: 1fr; }
-      .tracker-box { padding: 12px; }
+      .nav-links {
+        display: none;
+      }
+
+      section {
+        padding: 40px 0;
+      }
+
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .tracker-box {
+        padding: 12px;
+      }
     }
   </style>
 </head>
+
 <body>
   <header class="nav">
     <div class="container nav-inner">
@@ -441,28 +533,27 @@
     <section id="design">
       <div class="container">
         <div class="head-block">
-          <div class="kicker">Core Design</div>
           <h1>No gamification. Real evidence-backed learning.</h1>
           <p class="subtitle">
             Built to augment real-world lessons—your goals, your pace, using your own AI.
           </p>
-          <div class="pill-row">
-            <span class="pill active">Any language</span>
-          </div>
         </div>
 
         <div class="grid-3">
           <div class="card-soft">
             <h3>No gamification</h3>
-            <p>Zero streaks or XP. Grounded in retrieval practice, interleaving, calibrated light hints, and delayed zero-hint transfer.</p>
+            <p>Zero streaks or XP. Grounded in retrieval practice, interleaving, calibrated light hints, and delayed
+              zero-hint transfer.</p>
           </div>
           <div class="card-soft">
             <h3>Your goals, your pace</h3>
-            <p>Built to augment real-world lessons. Focuses on what matters to you—such as conversational fluency over polish—at your own rhythm.</p>
+            <p>Built to augment real-world lessons. Focuses on what matters to you—such as conversational fluency over
+              polish—at your own rhythm.</p>
           </div>
           <div class="card-soft">
             <h3>Uses your own AI</h3>
-            <p>Plain files, zero lock-in. Runs directly with Antigravity, Claude Code, OpenCode, Codex, or any coding agent.</p>
+            <p>Plain files, zero lock-in. Runs directly with Antigravity, Claude Code, OpenCode, Codex, or any coding
+              agent.</p>
           </div>
         </div>
       </div>
@@ -481,38 +572,44 @@
           <article class="path-card">
             <span class="path-tag">Written</span>
             <h3>Structured Worksheets</h3>
-            <p>Weekly lesson overviews and 100% target-language exercises moving from worked examples to mixed practice, paired with judgment drills and light hints.</p>
+            <p>Weekly lesson overviews and 100% target-language exercises moving from worked examples to mixed practice,
+              paired with judgment drills and light hints.</p>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Retention</span>
             <h3>Multi-Context Anki</h3>
-            <p>Each card rotates 4–6 varied sentences per word in FSRS so recall transfers to new contexts instead of memorizing one frozen phrase.</p>
+            <p>Each card rotates 4–6 varied sentences per word in FSRS so recall transfers to new contexts instead of
+              memorizing one frozen phrase.</p>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Spoken</span>
             <h3>Hands-Free Spoken Duet</h3>
-            <p>4-beat audio drills (<em>EN prompt → target attempt → 2× slow native → shadow</em>) in a multi-language mobile PWA with Bluetooth controls and audio review.</p>
+            <p>4-beat audio drills (<em>EN prompt → target attempt → 2× slow native → shadow</em>) in a multi-language
+              mobile PWA with Bluetooth controls and audio review.</p>
             <a class="path-link" href="./duet/">Open Duet App →</a>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Verification</span>
             <h3>Held-Out Checkpoints</h3>
-            <p>Delayed, zero-hint tests taken weeks later. Topics only earn mastery after surviving cold, unassisted recall.</p>
+            <p>Delayed, zero-hint tests taken weeks later. Topics only earn mastery after surviving cold, unassisted
+              recall.</p>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Voice</span>
             <h3>Live Voice &amp; Shadowing</h3>
-            <p>Weekly target-language conversation briefs and neural TTS shadowing focused on clear pronunciation and natural rhythm.</p>
+            <p>Weekly target-language conversation briefs and neural TTS shadowing focused on clear pronunciation and
+              natural rhythm.</p>
           </article>
 
           <article class="path-card">
             <span class="path-tag">Feedback Loop</span>
             <h3>Learnable Topic Tracker</h3>
-            <p>Scores every written and spoken attempt by topic, routing weak areas directly into the next worksheets, Anki cards, and Duet drills.</p>
+            <p>Scores every written and spoken attempt by topic, routing weak areas directly into the next worksheets,
+              Anki cards, and Duet drills.</p>
             <a class="path-link" href="#tracker">View Tracker ↓</a>
           </article>
         </div>
@@ -523,10 +620,11 @@
     <section id="tracker">
       <div class="container">
         <div class="head-block">
-          <div class="kicker">Learnable Topic Tracker · Live Example (NL)</div>
+          <div class="kicker">Learnable Topic Tracker</div>
           <h2>Written and spoken mastery, measured by topic.</h2>
           <p class="subtitle">
-            Each language maintains its own tracker—recording first-attempt accuracy, second-try recovery, confidence flags (<code>?</code>), and spoken performance over time.
+            Each language maintains its own tracker—recording first-attempt accuracy, second-try recovery, confidence
+            flags (<code>?</code>), and spoken performance over time.
           </p>
         </div>
 
@@ -535,25 +633,30 @@
             <div class="tabs" role="tablist" aria-label="Learnable Topic Tracker views">
               <button class="tab-btn active" role="tab" aria-selected="true" data-tab="active">Active Topics</button>
               <button class="tab-btn" role="tab" aria-selected="false" data-tab="trends">Trends Over Time</button>
-              <button class="tab-btn" role="tab" aria-selected="false" data-tab="roadmap">B1 Roadmap &amp; Audit Log</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="roadmap">B1 Roadmap &amp; Audit
+                Log</button>
             </div>
             <span class="zoom-hint">Click image to zoom</span>
           </div>
 
           <div class="shot-stage" id="shotStage" title="Click to view full resolution">
             <div class="shot-panel active" data-panel="active">
-              <img src="./assets/tracker-active-topics.png" alt="Learnable Topic Tracker — Active Topics view (Dutch example) showing Written and Spoken first-pass percentages, second-try recovery, confidence flags, and Anki signals." />
+              <img src="./assets/tracker-active-topics.png"
+                alt="Learnable Topic Tracker — Active Topics view (Dutch example) showing Written and Spoken first-pass percentages, second-try recovery, confidence flags, and Anki signals." />
             </div>
             <div class="shot-panel" data-panel="trends">
-              <img src="./assets/tracker-trends.png" alt="Learnable Topic Tracker — Trends Over Time matrix showing cumulative accuracy across Written and Spoken sessions." />
+              <img src="./assets/tracker-trends.png"
+                alt="Learnable Topic Tracker — Trends Over Time matrix showing cumulative accuracy across Written and Spoken sessions." />
             </div>
             <div class="shot-panel" data-panel="roadmap">
-              <img src="./assets/tracker-roadmap.png" alt="Learnable Topic Tracker — B1 Roadmap and timestamped session Audit Log." />
+              <img src="./assets/tracker-roadmap.png"
+                alt="Learnable Topic Tracker — B1 Roadmap and timestamped session Audit Log." />
             </div>
           </div>
 
           <p class="shot-caption" id="shotCaption">
-            <strong>Active Topics (Dutch example):</strong> Written vs. spoken first-attempt accuracy, second-try recovery, uncertainty flags, and Anki telemetry sorted weakest-first.
+            <strong>Active Topics (Dutch example):</strong> Written vs. spoken first-attempt accuracy, second-try
+            recovery, uncertainty flags, and Anki telemetry sorted weakest-first.
           </p>
         </div>
       </div>
@@ -566,7 +669,8 @@
           <div class="kicker">How to Setup</div>
           <h2>Fork the project. Let your AI agent configure it.</h2>
           <p class="subtitle">
-            Onboarding is written directly for coding agents in <code>SETUP.md</code>—only enable the pieces of the buffet you want.
+            Onboarding is written directly for coding agents in <code>SETUP.md</code>—only enable the pieces of the
+            buffet you want.
           </p>
         </div>
 
@@ -584,19 +688,26 @@
           <div class="card-soft">
             <span class="card-label">Step 3</span>
             <h3>Run Setup via Prompt</h3>
-            <p>Your agent reads <code>SETUP.md</code>, scaffolds <code>road_to_B1/&lt;lang&gt;/</code>, and wires only the tools you pick.</p>
+            <p>Your agent reads <a target="_blank"
+                href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md">SETUP.md</a>, scaffolds
+              <code>road_to_B1/&lt;lang&gt;/</code>, and wires only the tools you pick.
+            </p>
           </div>
         </div>
 
         <div class="prompt-box">
-          <code class="prompt-code" id="setupPrompt">Read SETUP.md and walk me through setting up Personalized Language Tutor for my target language.</code>
+          <code class="prompt-code"
+            id="setupPrompt">Read SETUP.md and walk me through setting up Personalized Language Tutor for my target language.</code>
           <button class="btn" id="copyPromptBtn" type="button">Copy Prompt</button>
         </div>
 
         <div class="setup-actions">
-          <a class="btn btn-primary" href="https://github.com/eduardobonet/nl-leren/fork" target="_blank" rel="noopener">Fork on GitHub →</a>
-          <a class="btn" href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md" target="_blank" rel="noopener">Read SETUP.md</a>
-          <a class="btn" href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Research Grounding</a>
+          <a class="btn btn-primary" href="https://github.com/eduardobonet/nl-leren/fork" target="_blank"
+            rel="noopener">Fork on GitHub →</a>
+          <a class="btn" href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md" target="_blank"
+            rel="noopener">Read SETUP.md</a>
+          <a class="btn" href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank"
+            rel="noopener">Research Grounding</a>
         </div>
       </div>
     </section>
@@ -607,8 +718,10 @@
       <span><strong>Personalized Language Tutor</strong></span>
       <div class="footer-links">
         <a href="./duet/">Language Duet</a>
-        <a href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md" target="_blank" rel="noopener">SETUP.md</a>
-        <a href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Research Grounding</a>
+        <a href="https://github.com/eduardobonet/nl-leren/blob/main/SETUP.md" target="_blank"
+          rel="noopener">SETUP.md</a>
+        <a href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank"
+          rel="noopener">Research Grounding</a>
         <a href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
@@ -667,10 +780,11 @@
           navigator.clipboard.writeText(promptEl.textContent.trim()).then(() => {
             copyBtn.textContent = 'Copied ✓';
             setTimeout(() => { copyBtn.textContent = 'Copy Prompt'; }, 1800);
-          }).catch(() => {});
+          }).catch(() => { });
         });
       }
     })();
   </script>
 </body>
+
 </html>
