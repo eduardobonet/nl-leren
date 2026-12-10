@@ -460,6 +460,26 @@ class TestDuetWebPWA(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("WAV + B64 OK", res.stdout)
 
+    def test_project_index_page_and_tracker_screenshots(self) -> None:
+        docs_dir = ROOT_DIR / "docs"
+        index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Learnable Topic Tracker", index_html)
+        self.assertIn("./duet/", index_html)
+        imgs = re.findall(r'src="(\./assets/[^"]+\.png)"', index_html)
+        self.assertGreaterEqual(len(imgs), 3, "Expected at least 3 tracker screenshots referenced in docs/index.html")
+        for rel in imgs:
+            asset = docs_dir / rel.lstrip("./")
+            self.assertTrue(asset.is_file() and asset.stat().st_size > 10_000, f"Missing or empty screenshot: {asset}")
+
+        scripts = re.findall(r"<script>(.*?)</script>", index_html, re.S)
+        self.assertEqual(len(scripts), 1)
+        if shutil.which("node"):
+            with tempfile.TemporaryDirectory() as td:
+                js_file = Path(td) / "index_inline.js"
+                js_file.write_text(scripts[0], encoding="utf-8")
+                r = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+
 
 class TestLiveWorkspaceDataIntegrity(unittest.TestCase):
     def test_all_anki_csvs_validate(self) -> None:

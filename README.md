@@ -1,6 +1,8 @@
 # Dutch Tutoring Companion
 
-A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `.docx` study overviews, Google-Docs-editable practice worksheets, live voice conversation briefs, voice-note pronunciation coaching, and Anki Cloze flashcards synced via AnkiConnect.
+A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `.docx` study overviews, Google-Docs-editable practice worksheets, live voice conversation briefs, hands-free spoken Duet drills, Anki Multi-Context flashcards synced via AnkiConnect, and an empirical **Learnable Topic Tracker**.
+
+> **Project Overview & Live Apps:** Published via GitHub Pages at `https://<github-username>.github.io/<repo-name>/` (`docs/index.html` — goal, learning paths, and Learnable Topic Tracker screenshots) and `/duet/` (hands-free mobile Duet PWA).
 
 ## Folder Structure
 
@@ -19,7 +21,7 @@ A companion workspace for weekly Dutch lessons: turning tutor lesson PDFs into `
 │   ├── audio/                       # drills/ (.duet.json), inbox/ (voice/Duet recordings) & tutor/ (TTS replies)
 │   └── anki/                        # Anki Multi-Context & Cloze CSV decks, config.json, and manifest.json
 ├── scripts/                         # CLI tooling (anki_sync.py, docx_tools.py, sheet_tools.py, dutch_tts.py, duet_drill.py)
-├── docs/duet/                       # Offline-capable Android Chrome Duet Recorder PWA (GitHub Pages ready)
+├── docs/                            # GitHub Pages site: project index page (index.html), tracker screenshots (assets/), and Duet PWA (duet/)
 ├── tests/                           # Stdlib unittest suite (scripts, PWA JS, live workspace integrity)
 ├── AGENTS.md                        # Always-on tutoring & Anki conventions for the AI agent
 ├── research-grounding.md            # Learning-science claims & design rules behind this setup

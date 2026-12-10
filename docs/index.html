@@ -2,10 +2,1092 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="refresh" content="0; url=./duet/" />
-  <title>Dutch Duet</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>NL Leren — Road to B1 Dutch</title>
+  <meta name="description" content="An evidence-based Dutch B1 learning system combining weekly tutor lessons, multi-context Anki, hands-free spoken Duet walks, held-out checkpoints, and an empirical Learnable Topic Tracker." />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #111a2e;
+      --card: #151e31;
+      --card-hover: #1a253c;
+      --border: #24324d;
+      --border-strong: #33476b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --soft: #cbd5e1;
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --orange: #f97316;
+      --orange-soft: rgba(249, 115, 22, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --radius: 16px;
+      --maxw: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(900px 460px at 15% -10%, rgba(59, 130, 246, 0.18), transparent 60%),
+        radial-gradient(760px 420px at 88% 0%, rgba(249, 115, 22, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Navigation */
+    header.nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: rgba(11, 17, 32, 0.82);
+      border-bottom: 1px solid rgba(36, 50, 77, 0.75);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f97316 0%, #3b82f6 100%);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 900;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(21, 30, 49, 0.8);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.32);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      border-color: #93c5fd;
+    }
+    .btn-lg {
+      padding: 13px 22px;
+      font-size: 15px;
+      border-radius: 14px;
+    }
+    .btn-sm {
+      padding: 8px 13px;
+      font-size: 13px;
+      border-radius: 10px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 44px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      padding: 6px 13px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      max-width: 820px;
+    }
+    .gradient-text {
+      background: linear-gradient(95deg, #ffffff 15%, #93c5fd 62%, #fdba74 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--soft);
+      max-width: 720px;
+      margin: 0 0 28px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 42px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .kpi-card {
+      background: rgba(21, 30, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .kpi-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 5px;
+    }
+    .kpi-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .accent-blue { color: #60a5fa; }
+    .accent-green { color: #4ade80; }
+    .accent-amber { color: #fbbf24; }
+    .accent-purple { color: #c084fc; }
+
+    /* Sections */
+    section {
+      padding: 58px 0;
+      border-top: 1px solid rgba(36, 50, 77, 0.55);
+    }
+    .section-head {
+      max-width: 740px;
+      margin-bottom: 32px;
+    }
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #60a5fa;
+      margin-bottom: 8px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: clamp(25px, 3.2vw, 34px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+    }
+    .section-desc {
+      margin: 0;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    /* Goal Grid */
+    .goal-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      letter-spacing: -0.015em;
+    }
+    .panel p {
+      margin: 0 0 14px;
+      color: var(--soft);
+      font-size: 14.5px;
+    }
+    .panel p:last-child { margin-bottom: 0; }
+    .principle-list {
+      list-style: none;
+      margin: 16px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .principle-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--soft);
+    }
+    .check-dot {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--green-soft);
+      color: #4ade80;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .tier-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tier-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .tier-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+    .tier-1::before { background: var(--blue); }
+    .tier-2::before { background: var(--purple); }
+    .tier-3::before { background: #64748b; }
+    .tier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .tier-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-blue { background: var(--blue-soft); color: #93c5fd; }
+    .badge-purple { background: var(--purple-soft); color: #d8b4fe; }
+    .badge-slate { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
+    .badge-green { background: var(--green-soft); color: #86efac; }
+    .badge-amber { background: var(--amber-soft); color: #fde68a; }
+    .badge-orange { background: var(--orange-soft); color: #fdba74; }
+    .badge-cyan { background: var(--cyan-soft); color: #67e8f9; }
+    .tier-body {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Paths Grid */
+    .paths-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .path-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+    }
+    .path-card:hover {
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+      transform: translateY(-2px);
+    }
+    .path-card.featured {
+      border-color: rgba(59, 130, 246, 0.55);
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.22), rgba(21, 30, 49, 0.96));
+    }
+    .path-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .path-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .path-card h3 {
+      margin: 2px 0 0;
+      font-size: 17px;
+      letter-spacing: -0.015em;
+    }
+    .path-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      flex: 1;
+    }
+    .path-meta {
+      margin-top: 6px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(36, 50, 77, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .path-link {
+      color: #60a5fa;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .path-link:hover { text-decoration: underline; }
+
+    /* Learnable Topic Tracker Showcase */
+    .tracker-shell {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+    .tracker-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.32);
+    }
+    .zoom-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .shot-stage {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      cursor: zoom-in;
+    }
+    .shot-panel { display: none; }
+    .shot-panel.active { display: block; }
+    .shot-panel img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .shot-caption {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .shot-caption-text {
+      font-size: 14px;
+      color: var(--soft);
+      max-width: 820px;
+    }
+    .shot-caption-text strong { color: var(--text); }
+
+    .tracker-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .mini-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .mini-card h4 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .mini-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Loop Steps */
+    .loop-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .loop-step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--blue-soft);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #93c5fd;
+      font-weight: 800;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 12px;
+    }
+    .loop-step h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .loop-step p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(5, 10, 20, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.65);
+      background: #fff;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 54px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .goal-grid { grid-template-columns: 1fr; }
+      .paths-grid { grid-template-columns: repeat(2, 1fr); }
+      .tracker-highlights { grid-template-columns: 1fr; }
+      .loop-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .brand-sub { display: none; }
+      .hero { padding: 44px 0 32px; }
+      .paths-grid { grid-template-columns: 1fr; }
+      .loop-grid { grid-template-columns: 1fr; }
+      .tracker-shell { padding: 14px; }
+    }
+  </style>
 </head>
 <body>
-  <p>Redirecting to <a href="./duet/">Dutch Duet</a>…</p>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">NL</span>
+        <span>NL Leren</span>
+        <span class="brand-sub">Road to B1</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#goal">The Goal</a>
+        <a href="#paths">Learning Paths</a>
+        <a href="#tracker">Learnable Topic Tracker</a>
+        <a href="#loop">Feedback Loop</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-sm" href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="./duet/">Launch Duet →</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" style="border-top:none;">
+      <div class="container">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>A2 → B1 • Evidence-Based Dutch Learning System</span>
+        </div>
+        <h1><span class="gradient-text">Road to B1 Dutch</span> — built for real conversation, measured by topic.</h1>
+        <p class="lead">
+          An AI-assisted Dutch tutoring companion that connects weekly tutor lessons, 100%-Dutch worksheets,
+          multi-context Anki flashcards, hands-free spoken Duet walks, and an empirical
+          <strong>Learnable Topic Tracker</strong> — so every study minute targets the exact structures that still break under real speaking speed.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="./duet/">Open Hands-Free Duet App →</a>
+          <a class="btn btn-lg" href="#tracker">Explore Learnable Topic Tracker</a>
+          <a class="btn btn-lg" href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Learning-Science Grounding</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val accent-blue">87%</div>
+            <div class="kpi-label">Core Written 1st-Pass</div>
+            <div class="kpi-sub">523 / 601 high-priority topic opps</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val accent-green">38% → 57%</div>
+            <div class="kpi-label">Spoken Duet Jump</div>
+            <div class="kpi-sub">131 spoken opps across Duet 1–3</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val accent-amber">16 + 7</div>
+            <div class="kpi-label">Learnable Topics</div>
+            <div class="kpi-sub">16 Tier 1 active · 7 B1 queued</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val accent-purple">382</div>
+            <div class="kpi-label">Spaced-Repetition Notes</div>
+            <div class="kpi-sub">FSRS Cloze &amp; rotating Multi-Context</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- The Goal -->
+    <section id="goal">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">The Goal</div>
+          <h2>Conversational B1 fluency first — polish second.</h2>
+          <p class="section-desc">
+            Traditional study often optimizes for textbook perfection on isolated exercises while freezing up in live conversation.
+            This system explicitly prioritizes the structures that let you express ideas smoothly in Dutch.
+          </p>
+        </div>
+
+        <div class="goal-grid">
+          <div class="panel">
+            <h3>Why a multi-path, topic-tracked approach?</h3>
+            <p>
+              Knowing a rule on a quiet worksheet is not the same as retrieving it out loud while walking the dog — and memorizing one Anki sentence is not the same as transferring a verb into a new context.
+            </p>
+            <p>
+              Every tool in this project is grounded in cognitive learning research (retrieval practice, interleaving, contextual variation, calibrated light hints, and delayed held-out transfer) and feeds one shared source of truth: the <strong>Learnable Topic Tracker</strong>.
+            </p>
+            <ul class="principle-list">
+              <li>
+                <span class="check-dot">✓</span>
+                <span><strong>100% Dutch practice &amp; feedback:</strong> All worksheets, drills, hints, and audio reviews stay in natural A2/B1 Dutch.</span>
+              </li>
+              <li>
+                <span class="check-dot">✓</span>
+                <span><strong>Anti-spoiler 2-step coaching:</strong> First mistakes get a light pointer to the rule category — never the answer — before a second try.</span>
+              </li>
+              <li>
+                <span class="check-dot">✓</span>
+                <span><strong>Earned mastery only:</strong> Topics only reach <em>beheerst</em> after passing a delayed, zero-hint <em>Zonder Hulp</em> checkpoint.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="tier-stack">
+            <div class="tier-card tier-1">
+              <div class="tier-top">
+                <span class="tier-title">Tier 1 — Core Conversational Engine</span>
+                <span class="badge badge-blue">Active · 15 Topics</span>
+              </div>
+              <p class="tier-body">
+                High-impact structures that make or break natural speech: V2 &amp; inversion, <em>bijzin</em> verb-final word order, separable verbs (split, modal &amp; <em>bijzin</em>), <em>perfectum</em> &amp; <em>imperfectum</em> (SoFTKeTCHuP + irregulars), <code>hebben</code>/<code>zijn</code>, reflexives, and fixed prepositions.
+              </p>
+            </div>
+
+            <div class="tier-card tier-2">
+              <div class="tier-top">
+                <span class="tier-title">Tier 2 — B1 Fluency Multipliers</span>
+                <span class="badge badge-purple">Queued · 7 Topics</span>
+              </div>
+              <p class="tier-body">
+                Unlocks automatically once Tier 1 stabilizes: everyday <code>er</code>, infinitive &amp; ongoing chunks (<code>om ... te</code>, <code>aan het</code>), polite &amp; spoken particles (<code>zou</code>, <code>even</code>, <code>maar</code>, <code>toch</code>), discourse connectors, natural <code>niet</code> placement, passive, and vowel-length contrasts.
+              </p>
+            </div>
+
+            <div class="tier-card tier-3">
+              <div class="tier-top">
+                <span class="tier-title">Tier 3 — Low-Priority Polish</span>
+                <span class="badge badge-slate">Tracked Separately</span>
+              </div>
+              <p class="tier-body">
+                <code>de</code>/<code>het</code> gender slips and minor typing errors are logged transparently so they stay visible, but never allowed to block progression or slow down real spoken fluency.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Multiple Paths -->
+    <section id="paths">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Multiple Paths to B1</div>
+          <h2>Six complementary practice paths working in concert.</h2>
+          <p class="section-desc">
+            Each path trains a different slice of real language competence — from deliberate written structure to fast, hands-free spoken recall.
+          </p>
+        </div>
+
+        <div class="paths-grid">
+          <article class="path-card">
+            <div class="path-head">
+              <div class="path-icon" style="background:var(--blue-soft);color:#93c5fd;">📝</div>
+              <span class="badge badge-blue">Written Production</span>
+            </div>
+            <h3>Weekly Lessons &amp; 100%-Dutch Worksheets</h3>
+            <p>
+              Tutor lesson PDFs are transformed into compact <em>"Hoe kies je?"</em> decision overviews and Google-Docs-editable worksheets progressing from worked examples → faded prompts → unlabeled interleaved sentences, plus <strong>ShadowBox ("Kies &amp; Leg uit")</strong> judgment drills.
+            </p>
+            <div class="path-meta">
+              <span>Google Docs + 2-step light hints</span>
+              <span><code>process-lesson</code></span>
+            </div>
+          </article>
+
+          <article class="path-card">
+            <div class="path-head">
+              <div class="path-icon" style="background:var(--purple-soft);color:#d8b4fe;">🃏</div>
+              <span class="badge badge-purple">Retention &amp; Transfer</span>
+            </div>
+            <h3>Multi-Context Anki (FSRS)</h3>
+            <p>
+              Breaks single-phrase memorization. Custom <code>Dutch Multi-Context</code> cards rotate 4–6 short, low-cue Dutch sentences per target item on Anki Desktop and AnkiDroid while FSRS tracks one unified memory trace — synced via AnkiConnect with live lapse telemetry.
+            </p>
+            <div class="path-meta">
+              <span>Zero-spoiler front cues</span>
+              <span><code>anki_sync.py</code></span>
+            </div>
+          </article>
+
+          <article class="path-card featured">
+            <div class="path-head">
+              <div class="path-icon" style="background:var(--green-soft);color:#86efac;">🎧</div>
+              <span class="badge badge-green">Spoken Under Load</span>
+            </div>
+            <h3>Hands-Free Spoken Duet (Dog-Walk PWA)</h3>
+            <p>
+              4-beat neural TTS drills (<em>EN prompt → your NL attempt → 2× slow native NL → your NL shadow</em>) running in an offline-capable mobile Chrome PWA. Supports Bluetooth earbud controls, zero-echo mixed recording, and Google Drive auto-upload for spoken grading.
+            </p>
+            <div class="path-meta">
+              <span>12–14 items · -25% NL pace</span>
+              <a class="path-link" href="./duet/">Launch Duet →</a>
+            </div>
+          </article>
+
+          <article class="path-card">
+            <div class="path-head">
+              <div class="path-icon" style="background:var(--amber-soft);color:#fde68a;">🛡️</div>
+              <span class="badge badge-amber">Delayed Verification</span>
+            </div>
+            <h3>Held-Out "Zonder Hulp" Checkpoints</h3>
+            <p>
+              Unassisted, zero-hint checkpoints taken weeks after a lesson to test durable recall rather than short-term cramming. No topic is marked <em>beheerst</em> until it survives a cold checkpoint with real sentence production.
+            </p>
+            <div class="path-meta">
+              <span>Zero hints · delayed transfer</span>
+              <span><code>checkpoints/</code></span>
+            </div>
+          </article>
+
+          <article class="path-card">
+            <div class="path-head">
+              <div class="path-icon" style="background:var(--orange-soft);color:#fdba74;">🎙️</div>
+              <span class="badge badge-orange">Voice &amp; Pronunciation</span>
+            </div>
+            <h3>Live Voice Briefs &amp; Pronunciation Coaching</h3>
+            <p>
+              Weekly Dutch conversation scripts ready for live voice AI sessions, paired with neural Dutch shadowing clips and audio feedback targeting high-intelligibility contrasts like soft <code>h</code> vs. throaty <code>g</code> and Dutch vowel length (<code>ui</code>, <code>uu</code>).
+            </p>
+            <div class="path-meta">
+              <span>Neural TTS + voice memos</span>
+              <span><code>dutch_tts.py</code></span>
+            </div>
+          </article>
+
+          <article class="path-card">
+            <div class="path-head">
+              <div class="path-icon" style="background:var(--cyan-soft);color:#67e8f9;">📊</div>
+              <span class="badge badge-cyan">Closed-Loop Engine</span>
+            </div>
+            <h3>Learnable Topic Tracker</h3>
+            <p>
+              A live Google-Sheets-synced workbook that scores every Written and Spoken opportunity by underlying learnable topic, separating 1st-attempt accuracy, 2nd-try recovery, <code>?</code> uncertainty flags, and Anki lapses to automatically weight the next drills.
+            </p>
+            <div class="path-meta">
+              <span>5 tabs · Written + Spoken</span>
+              <a class="path-link" href="#tracker">See Screenshots ↓</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Learnable Topic Tracker -->
+    <section id="tracker">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Learnable Topic Tracker</div>
+          <h2>Pinpointing exactly what breaks — in writing and out loud.</h2>
+          <p class="section-desc">
+            Every Dutch sentence exercises multiple learnable topics at once (word order, tense suffix, separable verb, reflexive placement).
+            Logging each component separately revealed a major insight: <strong>87% written accuracy</strong> hid a <strong>38% → 57% spoken-speed gap</strong> on <em>imperfectum</em> and reflexives — directly shaping our Duet drills.
+          </p>
+        </div>
+
+        <div class="tracker-shell">
+          <div class="tracker-toolbar">
+            <div class="tab-group" role="tablist" aria-label="Learnable Topic Tracker views">
+              <button class="tab-btn active" role="tab" aria-selected="true" data-tab="active">
+                1. Active Learnable Topics
+              </button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="trends">
+                2. Progress Over Time
+              </button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="roadmap">
+                3. B1 Roadmap &amp; Audit Log
+              </button>
+            </div>
+            <span class="zoom-hint">🔍 Click screenshot to zoom full resolution</span>
+          </div>
+
+          <div class="shot-stage" id="shotStage" title="Click to inspect full resolution">
+            <div class="shot-panel active" data-panel="active">
+              <img src="./assets/tracker-active-topics.png" alt="Learnable Topic Tracker — Tier 1 Active Topics spreadsheet showing Written 1st-Pass %, 2nd Try recovery, confidence flags, Spoken Duet accuracy, and Anki telemetry." />
+            </div>
+            <div class="shot-panel" data-panel="trends">
+              <img src="./assets/tracker-trends.png" alt="Learnable Topic Tracker — Topic Trends Matrix tracking cumulative 1st-pass percentages across Written sessions and Spoken Duet sessions with spoken delta indicators." />
+            </div>
+            <div class="shot-panel" data-panel="roadmap">
+              <img src="./assets/tracker-roadmap.png" alt="Learnable Topic Tracker — Tier 2 B1 Conversational Roadmap and timestamped Written and Spoken Audit History." />
+            </div>
+          </div>
+
+          <div class="shot-caption" id="shotCaption">
+            <div class="shot-caption-text">
+              <strong>Tab 1 — Active Learnable Topics:</strong> Live 1st-attempt accuracy across 645 written opportunities and 131 spoken Duet opportunities, sorted weakest-first so bottlenecks like <code>BIJZIN_WO</code> and <code>SOFT_IMP</code> jump straight to the top alongside 2nd-try recovery, <code>?</code> uncertainty flags, and Anki lapse telemetry.
+            </div>
+          </div>
+
+          <div class="tracker-highlights">
+            <div class="mini-card">
+              <h4>Written vs. Spoken Side-by-Side</h4>
+              <p>Tracks silent worksheet mastery separately from real-time spoken Duet output, exposing skills that pass on paper but drop under conversational speed.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Confidence Flags (<code>?</code>) &amp; 2nd-Try Recovery</h4>
+              <p>Distinguishes lucky guesses (<code>?</code>-flagged passes) and stubborn fossilization traps (unmarked errors) from quick self-corrections after a light hint.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Automatic 70 / 30 Drill Routing</h4>
+              <p>Every new Duet bundle and Anki batch automatically pulls ~70% from the lowest-scoring Tier 1 topics and ~30% spiral review of mastered foundations.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Connects -->
+    <section id="loop">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Closed Feedback Loop</div>
+          <h2>How every study session feeds the next.</h2>
+          <p class="section-desc">
+            Personal study files stay private in Google Drive while reusable scripts, skills, and the Duet PWA live cleanly in Git.
+          </p>
+        </div>
+
+        <div class="loop-grid">
+          <div class="loop-step">
+            <div class="step-num">1</div>
+            <h3>Process Weekly Lesson</h3>
+            <p>Drop a new tutor PDF to generate a structured overview, 100%-Dutch worksheets, live voice brief, Anki Multi-Context deck, and a fresh Duet drill.</p>
+          </div>
+          <div class="loop-step">
+            <div class="step-num">2</div>
+            <h3>Practice Across Modalities</h3>
+            <p>Complete worksheets in Google Docs, review rotating sentences on AnkiDroid, and speak out loud hands-free on dog walks with the Duet PWA.</p>
+          </div>
+          <div class="loop-step">
+            <div class="step-num">3</div>
+            <h3>Audit with Light Hints</h3>
+            <p>AI reviews written answers and spoken Duet recordings in 100% Dutch — giving pointer hints first, scoring 1st-attempt topic performance honestly.</p>
+          </div>
+          <div class="loop-step">
+            <div class="step-num">4</div>
+            <h3>Update Tracker &amp; Re-Target</h3>
+            <p>Sync AnkiWeb + Written + Spoken scores into the <strong>Learnable Topic Tracker</strong>, automatically weighting next week's drills toward remaining bottlenecks.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>NL Leren</strong> — Personal A2 → B1 Dutch Tutoring Companion
+      </div>
+      <div class="footer-links">
+        <a href="./duet/">Dutch Duet PWA</a>
+        <a href="https://github.com/eduardobonet/nl-leren" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/eduardobonet/nl-leren/blob/main/research-grounding.md" target="_blank" rel="noopener">Research Grounding</a>
+        <a href="https://github.com/eduardobonet/nl-leren/blob/main/AGENTS.md" target="_blank" rel="noopener">Agent Conventions</a>
+        <a href="https://github.com/eduardobonet/nl-leren#one-time-setup" target="_blank" rel="noopener">Setup Guide</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-resolution Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Full-resolution screenshot preview">
+    <button class="lightbox-close" id="lightboxClose" type="button">Close ✕</button>
+    <img id="lightboxImg" src="" alt="" />
+  </div>
+
+  <script>
+    (function () {
+      const captions = {
+        active: '<strong>Tab 1 — Active Learnable Topics:</strong> Live 1st-attempt accuracy across 645 written opportunities and 131 spoken Duet opportunities, sorted weakest-first so bottlenecks like <code>BIJZIN_WO</code> and <code>SOFT_IMP</code> jump straight to the top alongside 2nd-try recovery, <code>?</code> uncertainty flags, and Anki lapse telemetry.',
+        trends: '<strong>Tab 2 — Progress Over Time (Matrix):</strong> Tracks cumulative 1st-pass percentages across dated Written sessions and hands-free Spoken Duet batches — showing clear spoken gains (<code>+20 pp</code> to <code>+50 pp</code>) as reflexives, inversion, and <em>bijzin</em> word order stabilize under speed.',
+        roadmap: '<strong>Tabs 4 &amp; 5 — B1 Roadmap &amp; Audit History:</strong> Keeps the 7 next-stage B1 conversational topics queued cleanly out of the way until Tier 1 stabilizes, paired with a full timestamped audit trail across every worksheet, checkpoint, and Duet recording.'
+      };
+
+      const buttons = Array.from(document.querySelectorAll('.tab-btn'));
+      const panels = Array.from(document.querySelectorAll('.shot-panel'));
+      const captionEl = document.querySelector('#shotCaption .shot-caption-text');
+      const stage = document.getElementById('shotStage');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxClose = document.getElementById('lightboxClose');
+
+      function selectTab(key) {
+        buttons.forEach((btn) => {
+          const on = btn.dataset.tab === key;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('active', p.dataset.panel === key);
+        });
+        if (captionEl && captions[key]) {
+          captionEl.innerHTML = captions[key];
+        }
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+      });
+
+      stage.addEventListener('click', () => {
+        const activeImg = stage.querySelector('.shot-panel.active img');
+        if (!activeImg) return;
+        lightboxImg.src = activeImg.src;
+        lightboxImg.alt = activeImg.alt;
+        lightbox.classList.add('open');
+      });
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+      }
+      lightbox.addEventListener('click', closeLightbox);
+      lightboxClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLightbox();
+      });
+    })();
+  </script>
 </body>
 </html>
