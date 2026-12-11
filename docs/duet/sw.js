@@ -1,5 +1,5 @@
-const CACHE = "language-duet-v6";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const CACHE = "language-duet-v7";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./sample.duet.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

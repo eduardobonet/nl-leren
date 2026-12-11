@@ -388,6 +388,128 @@
       color: var(--ink);
     }
 
+    /* Drill Example */
+    .beats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .beat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .beat-step {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+
+    .beat-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .beat-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .drill-list {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .drill-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drill-row:last-child {
+      border-bottom: none;
+    }
+
+    .drill-en {
+      font-size: 14px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .drill-nl {
+      font-size: 14px;
+      color: var(--body);
+    }
+
+    .drill-tags {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .drill-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .play-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .play-btn:hover {
+      background: #e2e8f0;
+      border-color: var(--border-strong);
+    }
+
+    .play-btn.playing {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .caveat {
+      margin-top: 16px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      font-size: 13px;
+      color: #78350f;
+    }
+
+    .caveat strong {
+      color: #451a03;
+    }
+
+    .caveat a {
+      text-decoration: underline;
+      font-weight: 600;
+    }
+
     /* Agent Setup */
     .prompt-box {
       margin-top: 18px;
@@ -486,6 +608,15 @@
       .grid-3 {
         grid-template-columns: repeat(2, 1fr);
       }
+
+      .beats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .drill-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
     }
 
     @media (max-width: 600px) {
@@ -518,6 +649,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#design">Core Design</a>
         <a href="#paths">Learning Paths</a>
+        <a href="#drill">Drill Example</a>
         <a href="#tracker">Topic Tracker</a>
         <a href="#setup">Setup</a>
       </nav>
@@ -588,7 +720,7 @@
             <h3>Hands-Free Spoken Duet</h3>
             <p>4-beat audio drills (<em>EN prompt → target attempt → 2× slow native → shadow</em>) in a multi-language
               mobile PWA with Bluetooth controls and audio review.</p>
-            <a class="path-link" href="./duet/">Open Duet App →</a>
+            <a class="path-link" href="#drill">Hear Sample Drill ↓</a>
           </article>
 
           <article class="path-card">
@@ -612,6 +744,92 @@
               Anki cards, and Duet drills.</p>
             <a class="path-link" href="#tracker">View Tracker ↓</a>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spoken Drill Example -->
+    <section id="drill">
+      <div class="container">
+        <div class="head-block">
+          <div class="kicker">Spoken Drill Example</div>
+          <h2>How a 4-beat Duet drill works.</h2>
+          <p class="subtitle">
+            Each phrase prompts you in English, pauses for your spoken attempt, plays the slowed native model twice,
+            and leaves time to shadow.
+          </p>
+        </div>
+
+        <div class="beats">
+          <div class="beat">
+            <div class="beat-step">Beat 1</div>
+            <div class="beat-title">English Prompt</div>
+            <div class="beat-sub">Natural spoken cue</div>
+          </div>
+          <div class="beat">
+            <div class="beat-step">Beat 2</div>
+            <div class="beat-title">Your Turn</div>
+            <div class="beat-sub">10.5s+ timed or self-paced</div>
+          </div>
+          <div class="beat">
+            <div class="beat-step">Beat 3</div>
+            <div class="beat-title">Native Model &times;2</div>
+            <div class="beat-sub">Slowed neural voice</div>
+          </div>
+          <div class="beat">
+            <div class="beat-step">Beat 4</div>
+            <div class="beat-title">Shadow Repeat</div>
+            <div class="beat-sub">Recorded for review</div>
+          </div>
+        </div>
+
+        <div class="drill-list" id="drillList">
+          <div class="drill-row">
+            <div>
+              <div class="drill-en">I stay at home because it is raining.</div>
+              <div class="drill-tags">BIJZIN_WO</div>
+            </div>
+            <div class="drill-nl">Ik blijf thuis, omdat het regent.</div>
+            <div class="drill-btns">
+              <button class="play-btn" type="button" data-sample-idx="0" data-side="en">&#9654; EN</button>
+              <button class="play-btn" type="button" data-sample-idx="0" data-side="target">&#9654; NL</button>
+            </div>
+          </div>
+          <div class="drill-row">
+            <div>
+              <div class="drill-en">Yesterday I took the train to Amsterdam.</div>
+              <div class="drill-tags">INV &middot; HEB_ZIJN &middot; IRREG_PART</div>
+            </div>
+            <div class="drill-nl">Gisteren heb ik de trein naar Amsterdam genomen.</div>
+            <div class="drill-btns">
+              <button class="play-btn" type="button" data-sample-idx="1" data-side="en">&#9654; EN</button>
+              <button class="play-btn" type="button" data-sample-idx="1" data-side="target">&#9654; NL</button>
+            </div>
+          </div>
+          <div class="drill-row">
+            <div>
+              <div class="drill-en">This morning I hurried to the station.</div>
+              <div class="drill-tags">SOFT_IMP &middot; REFL_PRON &middot; INV</div>
+            </div>
+            <div class="drill-nl">Vanochtend haastte ik me naar het station.</div>
+            <div class="drill-btns">
+              <button class="play-btn" type="button" data-sample-idx="2" data-side="en">&#9654; EN</button>
+              <button class="play-btn" type="button" data-sample-idx="2" data-side="target">&#9654; NL</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="setup-actions">
+          <a class="btn btn-primary" href="./duet/?demo=1">Try Live 3-Item Sample in Duet →</a>
+          <a class="btn" href="./duet/">Open Duet App</a>
+        </div>
+
+        <div class="caveat">
+          <strong>Google Drive dependency:</strong> The 3-item sample above runs directly in your browser with no
+          sign-in. For regular use, this system depends on <strong>Google Drive</strong> to sync worksheets, the
+          Learnable Topic Tracker, and Duet drills/recordings between your computer and phone (see
+          <a href="https://github.com/eduardobonet/personal-language-tutor/blob/main/SETUP.md" target="_blank"
+            rel="noopener">SETUP.md</a>).
         </div>
       </div>
     </section>
@@ -783,6 +1001,58 @@
           }).catch(() => { });
         });
       }
+
+      // Inline sample audio preview powered by ./duet/sample.duet.json
+      let samplePromise = null;
+      let currentAudio = null;
+      let activePlayBtn = null;
+
+      function getSampleBundle() {
+        if (!samplePromise) {
+          samplePromise = fetch('./duet/sample.duet.json').then((r) => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          });
+        }
+        return samplePromise;
+      }
+
+      function resetPlayBtn() {
+        if (activePlayBtn) {
+          activePlayBtn.classList.remove('playing');
+          activePlayBtn = null;
+        }
+      }
+
+      document.querySelectorAll('.play-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (currentAudio) {
+            currentAudio.pause();
+            currentAudio = null;
+          }
+          const wasSame = activePlayBtn === btn;
+          resetPlayBtn();
+          if (wasSame) return;
+
+          try {
+            btn.classList.add('playing');
+            activePlayBtn = btn;
+            const bundle = await getSampleBundle();
+            const item = bundle.items[parseInt(btn.dataset.sampleIdx, 10)];
+            if (!item) { resetPlayBtn(); return; }
+            const isEn = btn.dataset.side === 'en';
+            const mime = isEn ? (item.en_mime || 'audio/mpeg') : (item.target_mime || item.nl_mime || 'audio/mpeg');
+            const b64 = isEn ? item.en_audio_b64 : (item.target_audio_b64 || item.nl_audio_b64);
+            const audio = new Audio('data:' + mime + ';base64,' + b64);
+            currentAudio = audio;
+            audio.onended = () => { if (currentAudio === audio) currentAudio = null; resetPlayBtn(); };
+            audio.onerror = () => { if (currentAudio === audio) currentAudio = null; resetPlayBtn(); };
+            await audio.play();
+          } catch (_) {
+            resetPlayBtn();
+          }
+        });
+      });
     })();
   </script>
 </body>

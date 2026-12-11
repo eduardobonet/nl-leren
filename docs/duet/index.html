@@ -232,8 +232,9 @@
       </div>
 
       <details style="margin-top: 14px; border-top: 1px solid rgba(148,163,184,0.14); padding-top: 12px;">
-        <summary>Or load a local .duet.json file manually</summary>
-        <div style="margin-top: 10px;">
+        <summary>Or try the 3-item sample / load a local .duet.json file</summary>
+        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px;">
+          <button id="demo-load-btn" class="btn btn-sm" type="button" style="width: 100%;">Load 3-Item Dutch Sample Drill (No Drive Needed)</button>
           <label class="file-label" for="file-input">
             <span id="file-label-text">Tap to pick a .duet.json file</span>
             <input id="file-input" type="file" accept=".json,application/json" />
@@ -803,8 +804,27 @@
     driveConnectBtn.addEventListener("click", function() { connectDrive(true); });
     driveRefreshBtn.addEventListener("click", function() { listDriveDrills().catch(function(e) { driveStatus.textContent = e.message; }); });
 
-    // Auto-resume existing valid Drive session on page load (no popup!)
-    if (googleClientId && accessToken && Date.now() < tokenExpiryMs - 60000) {
+    var demoLoadBtn = document.getElementById("demo-load-btn");
+    async function loadBuiltInSample() {
+      try {
+        driveStatus.textContent = "Loading built-in 3-item sample drill...";
+        var resp = await fetch("./sample.duet.json");
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        var parsed = await resp.json();
+        applyLoadedBundle(parsed, "sample.duet.json");
+        driveStatus.textContent = "Loaded built-in sample (no Google Drive needed).";
+      } catch (err) {
+        driveStatus.textContent = "Could not load sample drill: " + err.message;
+      }
+    }
+    if (demoLoadBtn) {
+      demoLoadBtn.addEventListener("click", loadBuiltInSample);
+    }
+
+    // Auto-load sample when opened with ?demo=1, otherwise auto-resume valid Drive session
+    if (new URLSearchParams(location.search).get("demo") === "1") {
+      loadBuiltInSample();
+    } else if (googleClientId && accessToken && Date.now() < tokenExpiryMs - 60000) {
       connectDrive(false);
     }
 

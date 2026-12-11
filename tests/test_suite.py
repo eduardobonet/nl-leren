@@ -510,8 +510,16 @@ class TestDuetWebPWA(unittest.TestCase):
         self.assertIn("Personalized Language Tutor", index_html)
         self.assertIn("Learnable Topic Tracker", index_html)
         self.assertIn("SETUP.md", index_html)
-        self.assertIn("./duet/", index_html)
+        self.assertIn("Google Drive", index_html)
+        self.assertIn("./duet/?demo=1", index_html)
         self.assertTrue((ROOT_DIR / "SETUP.md").is_file(), "Missing root SETUP.md")
+        sample_path = DOCS_DUET_DIR / "sample.duet.json"
+        self.assertTrue(sample_path.is_file(), "Missing docs/duet/sample.duet.json")
+        sample = json.loads(sample_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(sample["items"]), 3)
+        for it in sample["items"]:
+            self.assertGreater(len(base64.b64decode(it["en_audio_b64"])), 1000)
+            self.assertGreater(len(base64.b64decode(it["target_audio_b64"])), 1000)
         imgs = re.findall(r'src="(\./assets/[^"]+\.png)"', index_html)
         self.assertGreaterEqual(len(imgs), 3, "Expected at least 3 tracker screenshots referenced in docs/index.html")
         for rel in imgs:
