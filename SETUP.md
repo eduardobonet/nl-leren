@@ -5,10 +5,10 @@
 
 ---
 
-## Step 0 — Fork & Open in Your Agent
+## Step 0 — Create From Template & Open in Your Agent
 
-If the user has not forked yet, have them:
-1. **Fork** this repository on GitHub and **clone** their fork locally.
+If the user has not created their own copy yet, have them:
+1. Click **[Use this template](https://github.com/eduardobonet/personal-language-tutor/generate)** on GitHub to create a clean personal repository (public or private) and **clone** it locally.
 2. Open the cloned repository in their preferred AI coding agent (**Antigravity**, **Claude Code**, **OpenCode**, **Codex**, etc.).
 3. Tell the agent:
    > *"Read `SETUP.md` and walk me through setting up Personalized Language Tutor."*
@@ -89,7 +89,7 @@ python3 scripts/tutor_tts.py --list-voices
 ### C. Hands-Free Spoken Duet PWA (GitHub Pages + Google Drive OAuth)
 `docs/duet/index.html` is a static, zero-backend PWA that reads `.duet.json` drills from `road_to_B1/<lang>/audio/drills/` and uploads recorded `.webm` sessions to `road_to_B1/<lang>/audio/inbox/`.
 
-1. **Enable GitHub Pages** in the user's fork (`Settings → Pages → Build and deployment`):
+1. **Enable GitHub Pages** in the user's new repository (`Settings → Pages → Build and deployment`; note GitHub Free requires a public repo for GitHub Pages):
    - Source: `Deploy from a branch` · Branch: `main` · Folder: `/docs` → **Save**.
    - Live overview page: `https://<username>.github.io/<repo>/`
    - Live Duet PWA: `https://<username>.github.io/<repo>/duet/`
