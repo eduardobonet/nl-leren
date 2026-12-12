@@ -46,6 +46,7 @@ LANG_PROFILES: dict[str, dict[str, str]] = {
         "voice": "nl-NL-FennaNeural",
         "macos_voice": "Xander",
         "rate": "-25%",
+        "cue_prefix": "Gebruik",
     },
     "it": {
         "label": "Italian",
@@ -53,6 +54,7 @@ LANG_PROFILES: dict[str, dict[str, str]] = {
         "voice": "it-IT-ElsaNeural",
         "macos_voice": "Alice",
         "rate": "-20%",
+        "cue_prefix": "Usa",
     },
     "es": {
         "label": "Spanish",
@@ -60,6 +62,7 @@ LANG_PROFILES: dict[str, dict[str, str]] = {
         "voice": "es-ES-ElviraNeural",
         "macos_voice": "Monica",
         "rate": "-20%",
+        "cue_prefix": "Usa",
     },
     "fr": {
         "label": "French",
@@ -67,6 +70,7 @@ LANG_PROFILES: dict[str, dict[str, str]] = {
         "voice": "fr-FR-DeniseNeural",
         "macos_voice": "Thomas",
         "rate": "-20%",
+        "cue_prefix": "Utilise",
     },
     "de": {
         "label": "German",
@@ -74,6 +78,7 @@ LANG_PROFILES: dict[str, dict[str, str]] = {
         "voice": "de-DE-KatjaNeural",
         "macos_voice": "Anna",
         "rate": "-20%",
+        "cue_prefix": "Benutze",
     },
 }
 
@@ -82,8 +87,8 @@ DEFAULT_NL_VOICE = LANG_PROFILES["nl"]["voice"]
 DEFAULT_NL_RATE = LANG_PROFILES["nl"]["rate"]
 DEFAULT_NL_REPEATS = 2
 DEFAULT_NL_REPEAT_GAP_S = 0.9
-DEFAULT_BASE_ATTEMPT_S = 10.5
-DEFAULT_BASE_SHADOW_S = 4.0
+DEFAULT_BASE_ATTEMPT_S = 15.0
+DEFAULT_BASE_SHADOW_S = 5.5
 
 
 def get_lang_profile(lang: str) -> dict[str, str]:
@@ -96,6 +101,7 @@ def get_lang_profile(lang: str) -> dict[str, str]:
         "voice": DEFAULT_NL_VOICE,
         "macos_voice": "Samantha",
         "rate": "-20%",
+        "cue_prefix": "Use",
     }
 
 
@@ -171,10 +177,10 @@ def synth_clip(
 
 
 def estimate_pause_seconds(target_text: str, base_attempt_s: float, base_shadow_s: float) -> tuple[float, float]:
-    """Scale pauses gently by target sentence word count (+5s thinking buffer for attempt)."""
+    """Scale pauses generously by target sentence word count so learners never feel rushed."""
     words = len(target_text.split())
-    attempt_s = round(max(base_attempt_s, 7.2 + 0.55 * words), 1)
-    shadow_s = round(max(base_shadow_s, 2.0 + 0.42 * words), 1)
+    attempt_s = round(max(base_attempt_s, 10.0 + 0.85 * words), 1)
+    shadow_s = round(max(base_shadow_s, 3.0 + 0.55 * words), 1)
     return attempt_s, shadow_s
 
 
@@ -235,6 +241,12 @@ def build_listen_only_m4a(bundle: dict[str, Any], out_m4a: Path, tmp_dir: Path) 
 
             with wave.open(str(en_wav), "rb") as rf:
                 wf.writeframes(rf.readframes(rf.getnframes()))
+            if item.get("cue_audio_b64"):
+                cue_bytes = base64.b64decode(item["cue_audio_b64"])
+                cue_wav = decode_to_pcm_wav(cue_bytes, item.get("cue_mime", "audio/mpeg"), tmp_dir, f"i{item['id']}_cue")
+                wf.writeframes(make_silence_pcm(0.25, sample_rate))
+                with wave.open(str(cue_wav), "rb") as rf:
+                    wf.writeframes(rf.readframes(rf.getnframes()))
             wf.writeframes(make_silence_pcm(0.35, sample_rate))
             wf.writeframes(ding_try)
             wf.writeframes(make_silence_pcm(item["attempt_s"], sample_rate))
@@ -316,6 +328,8 @@ def cmd_build(args: argparse.Namespace) -> int:
                 raise ValueError(f"Item {idx} missing target-language text ('target' or '{lang}').")
             kcs = list(item.get("kcs", []))
             note = str(item.get("note", "")).strip()
+            tip = str(item.get("tip", "")).strip()
+            cue = str(item.get("cue", "")).strip()
             attempt_s, shadow_s = estimate_pause_seconds(target_text, base_attempt_s, base_shadow_s)
             if "attempt_s" in item:
                 attempt_s = float(item["attempt_s"])
@@ -330,6 +344,15 @@ def cmd_build(args: argparse.Namespace) -> int:
                 target_text, target_voice, target_rate, profile["macos_voice"], 125, tmp_dir, f"item{idx}_{lang}",
                 require_neural=args.require_neural,
             )
+            cue_b64 = ""
+            cue_mime = ""
+            if cue:
+                cue_spoken = cue if ":" in cue else f"{profile['cue_prefix']}: {cue}."
+                c_bytes, cue_mime = synth_clip(
+                    cue_spoken, target_voice, "-12%", profile["macos_voice"], 140, tmp_dir, f"item{idx}_cue",
+                    require_neural=args.require_neural,
+                )
+                cue_b64 = base64.b64encode(c_bytes).decode("ascii")
             print(f"  [{idx:02d}/{len(items_in):02d}] Done: {target_text[:58]}", flush=True)
             rec: dict[str, Any] = {
                 "id": idx,
@@ -344,6 +367,12 @@ def cmd_build(args: argparse.Namespace) -> int:
                 "en_audio_b64": base64.b64encode(en_bytes).decode("ascii"),
                 "target_audio_b64": base64.b64encode(t_bytes).decode("ascii"),
             }
+            if tip:
+                rec["tip"] = tip
+            if cue:
+                rec["cue"] = cue
+                rec["cue_mime"] = cue_mime
+                rec["cue_audio_b64"] = cue_b64
             if lang == "nl":
                 rec["nl"] = target_text
             return idx - 1, rec

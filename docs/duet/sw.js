@@ -1,4 +1,4 @@
-const CACHE = "language-duet-v7";
+const CACHE = "language-duet-v8";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./sample.duet.json"];
 
 self.addEventListener("install", (e) => {

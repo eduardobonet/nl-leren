@@ -344,7 +344,14 @@ class TestDuetDrillAndTTS(unittest.TestCase):
                 "title": "Unit Test Duet",
                 "focus_kcs": ["KC_BIJZIN_WO"],
                 "items": [
-                    {"en": f"Sentence {i}", "nl": f"Zin nummer {i}.", "kcs": ["KC_BIJZIN_WO"], "note": f"note {i}"}
+                    {
+                        "en": f"Sentence {i}",
+                        "nl": f"Zin nummer {i}.",
+                        "cue": "hoewel" if i == 1 else "",
+                        "tip": "Check woordvolgorde." if i == 1 else "",
+                        "kcs": ["KC_BIJZIN_WO"],
+                        "note": f"note {i}",
+                    }
                     for i in range(1, 7)
                 ],
             }
@@ -381,9 +388,12 @@ class TestDuetDrillAndTTS(unittest.TestCase):
             self.assertEqual(len(bundle["items"]), 6)
             for idx, item in enumerate(bundle["items"], start=1):
                 self.assertEqual(item["id"], idx)
-                self.assertGreaterEqual(item["attempt_s"], 10.5)
+                self.assertGreaterEqual(item["attempt_s"], 15.0)
                 self.assertEqual(base64.b64decode(item["en_audio_b64"]).decode(), f"FAKE:Sentence {idx}")
                 self.assertEqual(base64.b64decode(item["target_audio_b64"]).decode(), f"FAKE:Zin nummer {idx}.")
+            self.assertEqual(bundle["items"][0]["cue"], "hoewel")
+            self.assertEqual(bundle["items"][0]["tip"], "Check woordvolgorde.")
+            self.assertEqual(base64.b64decode(bundle["items"][0]["cue_audio_b64"]).decode(), "FAKE:Gebruik: hoewel.")
 
             # Verify Italian multi-language build
             it_spec = {
@@ -460,9 +470,19 @@ class TestDuetWebPWA(unittest.TestCase):
             "target_repeats",
             "discoverLanguageFolders",
             "target_audio_b64",
+            "cue_audio_b64",
+            "createSilentAudioTimer",
+            "buildLightTip",
+            "extendBtn",
             "forceTimed",
         ):
             self.assertIn(needle, inline_js, f"Missing expected PWA hook: {needle}")
+
+        # Ensure waitWithProgress does NOT rely on requestAnimationFrame (breaks on locked phone!)
+        m_wait = re.search(r"function waitWithProgress\(.*?\n    \}", inline_js, re.S)
+        self.assertIsNotNone(m_wait)
+        self.assertNotIn("requestAnimationFrame", m_wait.group(0))
+        self.assertIn("createSilentAudioTimer", m_wait.group(0))
 
         if not shutil.which("node"):
             self.skipTest("node not available")
