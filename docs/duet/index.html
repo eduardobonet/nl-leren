@@ -101,19 +101,63 @@
     .pill-nl { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
     .pill-shadow { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
     .pill-rec { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
-    .drill-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .drill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+      max-height: 270px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
     .drill-item {
       text-align: left;
-      padding: 12px 14px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: #0f172a;
       color: var(--text);
       cursor: pointer;
+      width: 100%;
     }
     .drill-item.selected { border-color: #60a5fa; background: rgba(59, 130, 246, 0.14); }
+    .drill-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .drill-item-name { font-size: 14px; font-weight: 600; word-break: break-word; }
     .drill-item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .badge-sm {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .badge-new { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .badge-due { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+    .badge-done { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+    .rec-card {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      background: rgba(59, 130, 246, 0.1);
+    }
+    .rec-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .filter-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--blue); border-color: #60a5fa; color: #fff; }
+    .search-row { display: flex; gap: 8px; margin-top: 8px; }
     .prompt-box {
       min-height: 112px;
       display: flex;
@@ -209,7 +253,10 @@
         <h1>Language Duet</h1>
         <div id="header-sub" class="sub">EN prompt &rarr; your NL try &rarr; native NL &rarr; shadow</div>
       </div>
-      <span id="drive-pill" class="pill">Drive: Off</span>
+      <div class="row" style="gap: 6px;">
+        <span id="lang-pill" class="pill pill-en">NL</span>
+        <span id="drive-pill" class="pill">Drive: Off</span>
+      </div>
     </header>
 
     <div id="https-warn" class="warn hidden">
@@ -223,14 +270,6 @@
         <div class="row between">
           <strong id="drive-heading" style="font-size: 15px;">Google Drive (road_to_B1/nl/audio/)</strong>
           <button id="drive-config-btn" class="btn btn-sm">Setup Client ID</button>
-        </div>
-
-        <div class="row between" style="margin-top: 10px;">
-          <label for="lang-select" class="sub" style="font-size: 13px; color: var(--text);">Language</label>
-          <select id="lang-select" class="input" style="width: auto; min-width: 155px; padding: 7px 10px; font-size: 13px;">
-            <option value="nl">NL &middot; Dutch</option>
-            <option value="it">IT &middot; Italian</option>
-          </select>
         </div>
 
         <div id="drive-config-box" class="hidden" style="margin-top: 10px;">
@@ -249,7 +288,31 @@
           <button id="drive-refresh-btn" class="btn btn-sm hidden">Refresh Drills</button>
         </div>
         <div id="drive-status" class="sub" style="margin-top: 6px;"></div>
-        <div id="drive-drills" class="drill-list hidden"></div>
+
+        <!-- Recommended Next Drill -->
+        <div id="rec-card" class="rec-card hidden">
+          <div class="row between">
+            <span id="rec-reason" class="rec-label">Recommended Next</span>
+            <span id="rec-badge" class="badge-sm badge-new">NEW</span>
+          </div>
+          <div id="rec-title" style="font-size: 15px; font-weight: 700; margin-top: 4px;"></div>
+          <div id="rec-meta" class="sub" style="margin-top: 2px;"></div>
+        </div>
+
+        <!-- Scalable 50+ Drill Browser Controls -->
+        <div id="drill-browser" class="hidden">
+          <div class="filter-bar" id="filter-bar">
+            <button type="button" class="filter-chip active" data-filter="all">All</button>
+            <button type="button" class="filter-chip" data-filter="new">New</button>
+            <button type="button" class="filter-chip" data-filter="due">Due</button>
+            <button type="button" class="filter-chip" data-filter="done">Done</button>
+            <button type="button" class="filter-chip" id="random-drill-btn" style="margin-left:auto;">&#127922; Random</button>
+          </div>
+          <div class="search-row">
+            <input id="drill-search" class="input" placeholder="Filter by number, topic, or cue (e.g. bijzin, omdat)..." style="padding: 8px 10px; font-size: 13px;" />
+          </div>
+          <div id="drive-drills" class="drill-list"></div>
+        </div>
       </div>
 
       <details style="margin-top: 14px; border-top: 1px solid rgba(148,163,184,0.14); padding-top: 12px;">
@@ -381,13 +444,25 @@
     var TOKEN_KEY = "dutch_duet_google_token";
     var TOKEN_EXP_KEY = "dutch_duet_google_token_exp";
     var EMAIL_KEY = "dutch_duet_google_email";
-    var LANG_KEY = "language_duet_active_lang";
     var PACE_KEY = "language_duet_pace";
+    var HISTORY_KEY_PREFIX = "language_duet_history_";
+    var DUE_DAYS = 5;
     var DRIVE_SCOPE = "https://www.googleapis.com/auth/drive";
-    var KNOWN_LANGS = { nl: "Dutch", it: "Italian", es: "Spanish", fr: "French", de: "German" };
-    var currentLang = (localStorage.getItem(LANG_KEY) || "nl").toLowerCase();
+
+    function resolveLangFromUrl() {
+      var params = new URLSearchParams(location.search);
+      var qLang = (params.get("lang") || "").trim().toLowerCase();
+      if (/^[a-z]{2,5}$/.test(qLang)) return qLang;
+      var m = location.pathname.replace(/\/+$/, "").match(/\/duet\/([a-z]{2,5})$/i);
+      if (m) return m[1].toLowerCase();
+      return "nl";
+    }
+    var currentLang = resolveLangFromUrl();
     var rootFolderId = "";
     var langFoldersCache = {};
+    var allDrills = [];
+    var activeFilter = "all";
+    var selectedDriveFileId = "";
 
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
       navigator.serviceWorker.register("./sw.js").catch(function() {});
@@ -400,8 +475,8 @@
 
     // DOM refs
     var headerSub = document.getElementById("header-sub");
+    var langPill = document.getElementById("lang-pill");
     var driveHeading = document.getElementById("drive-heading");
-    var langSelect = document.getElementById("lang-select");
     var drivePill = document.getElementById("drive-pill");
     var driveConfigBtn = document.getElementById("drive-config-btn");
     var driveConfigBox = document.getElementById("drive-config-box");
@@ -411,6 +486,15 @@
     var driveConnectBtn = document.getElementById("drive-connect-btn");
     var driveRefreshBtn = document.getElementById("drive-refresh-btn");
     var driveStatus = document.getElementById("drive-status");
+    var recCard = document.getElementById("rec-card");
+    var recReason = document.getElementById("rec-reason");
+    var recBadge = document.getElementById("rec-badge");
+    var recTitle = document.getElementById("rec-title");
+    var recMeta = document.getElementById("rec-meta");
+    var drillBrowser = document.getElementById("drill-browser");
+    var filterBar = document.getElementById("filter-bar");
+    var randomDrillBtn = document.getElementById("random-drill-btn");
+    var drillSearch = document.getElementById("drill-search");
     var driveDrillsEl = document.getElementById("drive-drills");
 
     var fileInput = document.getElementById("file-input");
@@ -509,12 +593,14 @@
     var anchorAudio = null;
     var anchorUrl = "";
 
-    // Support passing ?client_id=... once in URL to auto-save on phone
+    // Support passing ?client_id=... once in URL to auto-save on phone (preserving ?lang=...)
     var urlParams = new URLSearchParams(location.search);
     if (urlParams.get("client_id")) {
       googleClientId = urlParams.get("client_id").trim();
       localStorage.setItem(CLIENT_ID_KEY, googleClientId);
-      history.replaceState({}, "", location.pathname);
+      urlParams.delete("client_id");
+      var qs = urlParams.toString();
+      history.replaceState({}, "", location.pathname + (qs ? "?" + qs : ""));
     }
     clientIdInput.value = googleClientId;
     if (!googleClientId) {
@@ -687,52 +773,168 @@
       return data.id;
     }
 
-    function ensureLangOption(code) {
-      var lc = String(code || "").toLowerCase();
-      if (!lc) return;
-      var exists = Array.prototype.some.call(langSelect.options, function(o) { return o.value === lc; });
-      if (!exists) {
-        var opt = document.createElement("option");
-        opt.value = lc;
-        opt.textContent = lc.toUpperCase() + " \u00b7 " + (KNOWN_LANGS[lc] || lc.toUpperCase());
-        langSelect.appendChild(opt);
-      }
-    }
-
     function updateLangUI() {
-      ensureLangOption(currentLang);
-      langSelect.value = currentLang;
       var code = currentLang.toUpperCase();
+      langPill.textContent = code;
       headerSub.textContent = "EN prompt \u2192 your " + code + " try \u2192 native " + code + " \u2192 shadow";
       driveHeading.textContent = "Google Drive (road_to_B1/" + currentLang + "/audio/)";
     }
     updateLangUI();
 
-    langSelect.addEventListener("change", function() {
-      currentLang = (langSelect.value || "nl").toLowerCase();
-      localStorage.setItem(LANG_KEY, currentLang);
-      drillsFolderId = "";
-      inboxFolderId = "";
-      bundle = null;
-      drillInfo.classList.add("hidden");
-      updateLangUI();
-      if (accessToken && Date.now() < tokenExpiryMs - 60000) {
-        listDriveDrills().catch(function(e) { driveStatus.textContent = e.message; });
-      }
-    });
-
-    async function discoverLanguageFolders(rootId) {
-      var q = "'" + rootId + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
-      var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id,name)&pageSize=30";
-      var resp = await driveFetch(url);
-      var data = await resp.json();
-      (data.files || []).forEach(function(f) {
-        if (/^[a-z]{2,5}$/i.test(f.name) && f.name.toLowerCase() !== "audio") {
-          ensureLangOption(f.name.toLowerCase());
-        }
+    function naturalSortKey(str) {
+      return String(str || "").toLowerCase().split(/(\d+)/).map(function(p) {
+        return /^\d+$/.test(p) ? parseInt(p, 10) : p;
       });
-      langSelect.value = currentLang;
     }
+
+    function compareNatural(a, b) {
+      var ka = naturalSortKey(a), kb = naturalSortKey(b);
+      var len = Math.max(ka.length, kb.length);
+      for (var i = 0; i < len; i++) {
+        if (ka[i] === undefined) return -1;
+        if (kb[i] === undefined) return 1;
+        if (ka[i] !== kb[i]) return ka[i] < kb[i] ? -1 : 1;
+      }
+      return 0;
+    }
+
+    function loadLocalHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY_PREFIX + currentLang) || "{}");
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function recordLocalCompletion(drillId) {
+      if (!drillId) return;
+      var h = loadLocalHistory();
+      var key = String(drillId).toLowerCase();
+      var prev = h[key] || { count: 0, lastMs: 0 };
+      prev.count += 1;
+      prev.lastMs = Date.now();
+      h[key] = prev;
+      try { localStorage.setItem(HISTORY_KEY_PREFIX + currentLang, JSON.stringify(h)); } catch (_) {}
+    }
+
+    function parseInboxHistory(inboxFiles) {
+      var map = {};
+      (inboxFiles || []).forEach(function(f) {
+        var name = String(f.name || "");
+        if (!/\.(webm|m4a)$/i.test(name)) return;
+        // e.g. Duet_5_2026-12-12_0915.webm -> key "duet_5"
+        var m = name.match(/^(.+?)_\d{4}-\d{2}-\d{2}_\d{4}\.(webm|m4a)$/i);
+        var key = (m ? m[1] : name.replace(/\.(webm|m4a)$/i, "")).toLowerCase();
+        var ts = f.modifiedTime ? Date.parse(f.modifiedTime) : 0;
+        if (!map[key]) map[key] = { count: 0, lastMs: 0 };
+        map[key].count += 1;
+        if (ts > map[key].lastMs) map[key].lastMs = ts;
+      });
+      return map;
+    }
+
+    function computeDrillStatus(doneCount, lastMs) {
+      if (!doneCount) return { state: "new", daysAgo: null, badgeText: "NEW", badgeClass: "badge-new" };
+      var days = lastMs ? Math.max(0, Math.floor((Date.now() - lastMs) / 86400000)) : 0;
+      if (days >= DUE_DAYS) {
+        return { state: "due", daysAgo: days, badgeText: "DUE \u00b7 " + days + "d", badgeClass: "badge-due" };
+      }
+      var ageLabel = days === 0 ? "today" : (days + "d ago");
+      return { state: "done", daysAgo: days, badgeText: "DONE " + doneCount + "\u00d7 \u00b7 " + ageLabel, badgeClass: "badge-done" };
+    }
+
+    function pickRecommendedDrill(drills) {
+      if (!drills.length) return null;
+      // 1. Oldest/lowest-numbered NEW drill first (so you never accidentally skip e.g. Duet 4)
+      var newDrills = drills.filter(function(d) { return d.status.state === "new"; });
+      if (newDrills.length) {
+        return { drill: newDrills[0], reason: "Recommended Next \u2014 Unplayed" };
+      }
+      // 2. Otherwise, least-recently practiced drill (spaced repetition)
+      var sortedByOldest = drills.slice().sort(function(a, b) {
+        return (a.lastMs || 0) - (b.lastMs || 0);
+      });
+      var target = sortedByOldest[0];
+      var reason = target.status.state === "due"
+        ? "Recommended Review \u2014 Due (" + target.status.daysAgo + "d ago)"
+        : "Recommended Review \u2014 Least Recent";
+      return { drill: target, reason: reason };
+    }
+
+    function renderDrillBrowser() {
+      var counts = { all: allDrills.length, new: 0, due: 0, done: 0 };
+      allDrills.forEach(function(d) { counts[d.status.state] = (counts[d.status.state] || 0) + 1; });
+      Array.prototype.forEach.call(filterBar.querySelectorAll("[data-filter]"), function(btn) {
+        var f = btn.getAttribute("data-filter");
+        var label = f.charAt(0).toUpperCase() + f.slice(1);
+        btn.textContent = label + " (" + (counts[f] || 0) + ")";
+        btn.classList.toggle("active", f === activeFilter);
+      });
+
+      var rec = pickRecommendedDrill(allDrills);
+      if (rec) {
+        recReason.textContent = rec.reason;
+        recBadge.textContent = rec.drill.status.badgeText;
+        recBadge.className = "badge-sm " + rec.drill.status.badgeClass;
+        recTitle.textContent = rec.drill.title;
+        recMeta.textContent = rec.drill.subtitle;
+        recCard.onclick = function() {
+          loadDrillFromDrive(rec.drill.fileId, rec.drill.filename);
+        };
+        recCard.style.cursor = "pointer";
+        recCard.classList.remove("hidden");
+      } else {
+        recCard.classList.add("hidden");
+      }
+
+      var q = (drillSearch.value || "").trim().toLowerCase();
+      var visible = allDrills.filter(function(d) {
+        if (activeFilter !== "all" && d.status.state !== activeFilter) return false;
+        if (q && d.searchBlob.indexOf(q) === -1) return false;
+        return true;
+      });
+
+      driveDrillsEl.innerHTML = "";
+      if (!visible.length) {
+        var empty = document.createElement("div");
+        empty.className = "sub";
+        empty.style.padding = "8px 4px";
+        empty.textContent = "No drills match this filter.";
+        driveDrillsEl.appendChild(empty);
+      } else {
+        visible.forEach(function(d) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "drill-item" + (d.fileId === selectedDriveFileId ? " selected" : "");
+          btn.innerHTML = '<div class="drill-item-top"><span class="drill-item-name"></span><span class="badge-sm"></span></div><div class="drill-item-meta"></div>';
+          btn.querySelector(".drill-item-name").textContent = d.title;
+          var bEl = btn.querySelector(".badge-sm");
+          bEl.textContent = d.status.badgeText;
+          bEl.className = "badge-sm " + d.status.badgeClass;
+          btn.querySelector(".drill-item-meta").textContent = d.subtitle;
+          btn.addEventListener("click", function() {
+            loadDrillFromDrive(d.fileId, d.filename);
+          });
+          driveDrillsEl.appendChild(btn);
+        });
+      }
+      drillBrowser.classList.remove("hidden");
+    }
+
+    filterBar.addEventListener("click", function(ev) {
+      var btn = ev.target.closest("[data-filter]");
+      if (!btn) return;
+      activeFilter = btn.getAttribute("data-filter");
+      renderDrillBrowser();
+    });
+    drillSearch.addEventListener("input", renderDrillBrowser);
+    randomDrillBtn.addEventListener("click", function() {
+      if (!allDrills.length) return;
+      var pool = allDrills.filter(function(d) { return d.status.state !== "done"; });
+      if (!pool.length) pool = allDrills;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      loadDrillFromDrive(pick.fileId, pick.filename);
+    });
 
     async function resolveAudioFolders() {
       if (langFoldersCache[currentLang]) {
@@ -743,7 +945,6 @@
       if (!rootFolderId) {
         rootFolderId = await findFolder("road_to_B1", "");
         if (!rootFolderId) throw new Error("Could not find folder 'road_to_B1' in Google Drive.");
-        await discoverLanguageFolders(rootFolderId);
       }
       var langId = await findFolder(currentLang, rootFolderId);
       if (!langId) langId = await createFolder(currentLang, rootFolderId);
@@ -759,51 +960,94 @@
     async function listDriveDrills() {
       driveStatus.textContent = "Loading drills from road_to_B1/" + currentLang + "/audio/drills/...";
       await resolveAudioFolders();
-      var q = "'" + drillsFolderId + "' in parents and name contains '.duet.json' and trashed = false";
-      var url = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime desc&pageSize=20";
-      var resp = await driveFetch(url);
-      var data = await resp.json();
-      var files = data.files || [];
 
-      driveDrillsEl.innerHTML = "";
+      // Fetch drills list (up to 100), optional catalog.json, and inbox history (up to 200) in parallel
+      var qDrills = "'" + drillsFolderId + "' in parents and (name contains '.duet.json' or name = 'catalog.json') and trashed = false";
+      var urlDrills = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(qDrills) + "&fields=files(id,name,modifiedTime,size)&pageSize=100";
+      var qInbox = "'" + inboxFolderId + "' in parents and trashed = false";
+      var urlInbox = "https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(qInbox) + "&fields=files(name,modifiedTime)&orderBy=modifiedTime desc&pageSize=200";
+
+      var results = await Promise.all([driveFetch(urlDrills).then(function(r) { return r.json(); }), driveFetch(urlInbox).then(function(r) { return r.json(); })]);
+      var drillFolderFiles = (results[0] && results[0].files) || [];
+      var inboxFiles = (results[1] && results[1].files) || [];
+
+      var catalogFile = null;
+      var files = [];
+      drillFolderFiles.forEach(function(f) {
+        if (f.name === "catalog.json") catalogFile = f;
+        else if (/\.duet\.json$/i.test(f.name)) files.push(f);
+      });
+
+      var catalogByFile = {};
+      if (catalogFile) {
+        try {
+          var catResp = await driveFetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(catalogFile.id) + "?alt=media");
+          var catData = await catResp.json();
+          (catData.drills || []).forEach(function(entry) {
+            catalogByFile[entry.filename] = entry;
+          });
+        } catch (_) {}
+      }
+
+      var inboxHist = parseInboxHistory(inboxFiles);
+      var localHist = loadLocalHistory();
+
       if (!files.length) {
+        allDrills = [];
         driveStatus.textContent = "Connected! No .duet.json files found in road_to_B1/" + currentLang + "/audio/drills/ yet.";
-        driveDrillsEl.classList.add("hidden");
+        recCard.classList.add("hidden");
+        drillBrowser.classList.add("hidden");
         return;
       }
 
-      driveStatus.textContent = "Connected — tap a drill to load:";
-      files.forEach(function(f, idx) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "drill-item";
-        var kb = f.size ? Math.round(parseInt(f.size, 10) / 1024) + " KB" : "";
-        var dt = f.modifiedTime ? f.modifiedTime.slice(0, 10) : "";
-        btn.innerHTML = '<div class="drill-item-name"></div><div class="drill-item-meta"></div>';
-        btn.querySelector(".drill-item-name").textContent = f.name.replace(/\.duet\.json$/, "").replace(/_/g, " ");
-        btn.querySelector(".drill-item-meta").textContent = [dt, kb].filter(Boolean).join(" \u00b7 ");
-        btn.addEventListener("click", function() {
-          loadDrillFromDrive(f.id, f.name, btn);
-        });
-        driveDrillsEl.appendChild(btn);
-        if (idx === 0 && !bundle) {
-          // Auto-select newest drill for 1-tap walking start
-          loadDrillFromDrive(f.id, f.name, btn);
-        }
+      files.sort(function(a, b) { return compareNatural(a.name, b.name); });
+      allDrills = files.map(function(f) {
+        var meta = catalogByFile[f.name] || {};
+        var stem = f.name.replace(/\.duet\.json$/i, "");
+        var idKey = String(meta.id || stem).toLowerCase();
+        var ih = inboxHist[idKey] || inboxHist[stem.toLowerCase()] || { count: 0, lastMs: 0 };
+        var lh = localHist[idKey] || localHist[stem.toLowerCase()] || { count: 0, lastMs: 0 };
+        var doneCount = Math.max(ih.count, lh.count);
+        var lastMs = Math.max(ih.lastMs, lh.lastMs);
+        var status = computeDrillStatus(doneCount, lastMs);
+        var title = meta.title || stem.replace(/_/g, " ");
+        var parts = [];
+        if (meta.item_count) parts.push(meta.item_count + " items");
+        if (meta.cues && meta.cues.length) parts.push("cues: " + meta.cues.slice(0, 4).join(", "));
+        else if (meta.focus_kcs && meta.focus_kcs.length) parts.push(meta.focus_kcs.slice(0, 3).join(", "));
+        else if (f.modifiedTime) parts.push(f.modifiedTime.slice(0, 10));
+        var subtitle = parts.join(" \u00b7 ");
+        var searchBlob = [title, stem, (meta.focus_kcs || []).join(" "), (meta.cues || []).join(" ")].join(" ").toLowerCase();
+        return {
+          fileId: f.id,
+          filename: f.name,
+          id: meta.id || stem,
+          title: title,
+          subtitle: subtitle,
+          doneCount: doneCount,
+          lastMs: lastMs,
+          status: status,
+          searchBlob: searchBlob
+        };
       });
-      driveDrillsEl.classList.remove("hidden");
+
+      driveStatus.textContent = "Connected \u2014 " + allDrills.length + " drills loaded:";
+      renderDrillBrowser();
+
+      if (!bundle) {
+        var rec = pickRecommendedDrill(allDrills);
+        if (rec) loadDrillFromDrive(rec.drill.fileId, rec.drill.filename);
+      }
     }
 
-    async function loadDrillFromDrive(fileId, fileName, btnEl) {
+    async function loadDrillFromDrive(fileId, fileName) {
       try {
+        selectedDriveFileId = fileId;
+        renderDrillBrowser();
         driveStatus.textContent = "Downloading " + fileName + "...";
         var resp = await driveFetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "?alt=media");
         var parsed = await resp.json();
         applyLoadedBundle(parsed, fileName);
-        Array.prototype.forEach.call(driveDrillsEl.querySelectorAll(".drill-item"), function(el) {
-          el.classList.remove("selected");
-        });
-        if (btnEl) btnEl.classList.add("selected");
         driveStatus.textContent = "Ready: " + (parsed.title || fileName);
       } catch (err) {
         driveStatus.textContent = "Error loading drill: " + err.message;
@@ -872,9 +1116,8 @@
         return;
       }
       bundle = parsed;
-      if (bundle.lang) {
+      if (bundle.lang && !new URLSearchParams(location.search).get("lang")) {
         currentLang = String(bundle.lang).toLowerCase();
-        localStorage.setItem(LANG_KEY, currentLang);
         updateLangUI();
       }
       drillTitle.textContent = bundle.title || bundle.id || sourceName;
@@ -1546,6 +1789,18 @@
 
       sessionLog.finished_at = new Date().toISOString();
       sessionLog.duration_s = nowRelSec();
+      if (bundle && bundle.id && sessionLog.items.length > 0) {
+        recordLocalCompletion(bundle.id);
+        var bid = String(bundle.id).toLowerCase();
+        allDrills.forEach(function(d) {
+          if (String(d.id).toLowerCase() === bid) {
+            d.doneCount += 1;
+            d.lastMs = Date.now();
+            d.status = computeDrillStatus(d.doneCount, d.lastMs);
+          }
+        });
+        if (allDrills.length) renderDrillBrowser();
+      }
 
       playPanel.classList.add("hidden");
       donePanel.classList.remove("hidden");

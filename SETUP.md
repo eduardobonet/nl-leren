@@ -103,8 +103,8 @@ python3 scripts/tutor_tts.py --list-voices
      - Add Authorized JavaScript origin: `https://<username>.github.io` (and optionally `http://127.0.0.1:8787` for local `duet_drill.py serve`).
      - Copy the generated **Client ID** (`....apps.googleusercontent.com`; no Client Secret is needed).
 3. **Connect on mobile Chrome**:
-   - Open `https://<username>.github.io/<repo>/duet/?client_id=<CLIENT_ID>` once (saves Client ID in `localStorage` and strips it from the URL).
-   - Tap **Sign in to Google Drive** → select `<lang>` in the **Language** dropdown → install via **⋮ → Add to Home screen**.
+   - Open `https://<username>.github.io/<repo>/<lang>?client_id=<CLIENT_ID>` once (saves Client ID in `localStorage` and strips it from the URL; language is selected directly from the URL).
+   - Tap **Sign in to Google Drive** → install via **⋮ → Add to Home screen**.
 
 ---
 

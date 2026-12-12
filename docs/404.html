@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personalized Language Tutor</title>
+  <script>
+    (function() {
+      // Dynamic language URL router for GitHub Pages:
+      // Supports /<repo>/<lang> and /<repo>/duet/<lang> (e.g. /nl, /it, /es, /fr, /de)
+      var path = location.pathname.replace(/\/+$/, "");
+      var m = path.match(/^(.*?)(?:\/duet)?\/([a-z]{2,5})$/i);
+      if (m) {
+        var base = m[1] || "";
+        var lang = m[2].toLowerCase();
+        if (lang !== "duet" && lang !== "docs" && lang !== "assets") {
+          var p = new URLSearchParams(location.search);
+          p.set("lang", lang);
+          location.replace(base + "/duet/?" + p.toString());
+          return;
+        }
+      }
+    })();
+  </script>
+</head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:40px;color:#0f172a;">
+  <h1>Page not found</h1>
+  <p>Go to <a href="./">Personalized Language Tutor</a> or <a href="./duet/">Language Duet</a>.</p>
+</body>
+</html>

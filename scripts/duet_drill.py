@@ -25,6 +25,7 @@ import datetime as dt
 import http.server
 import json
 import math
+import re
 import shutil
 import struct
 import subprocess
@@ -408,6 +409,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         out_json.write_text(json.dumps(bundle, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         rel_json = out_json.resolve().relative_to(ROOT_DIR) if out_json.resolve().is_relative_to(ROOT_DIR) else out_json
         print(f"Wrote Duet bundle: {rel_json} ({out_json.stat().st_size // 1024} KB, {len(items_out)} items, lang={lang})")
+        if not args.out:
+            build_catalog(out_json.parent)
 
         if not args.no_m4a:
             out_m4a = out_json.with_name(out_json.name.replace(".duet.json", "_listen_only.m4a"))
@@ -418,6 +421,71 @@ def cmd_build(args: argparse.Namespace) -> int:
                 rel_m4a = out_m4a.resolve().relative_to(ROOT_DIR) if out_m4a.resolve().is_relative_to(ROOT_DIR) else out_m4a
                 print(f"Wrote listen-only audio: {rel_m4a} ({out_m4a.stat().st_size // 1024} KB)")
 
+    return 0
+
+
+def _natural_sort_key(name: str) -> list[Any]:
+    parts = re.split(r"(\d+)", name.lower())
+    return [int(p) if p.isdigit() else p for p in parts]
+
+
+def build_catalog(drills_dir: Path) -> Path:
+    """Scan a language's drills/ directory and write a lightweight catalog.json index."""
+    entries: list[dict[str, Any]] = []
+    for path in sorted(drills_dir.glob("*.duet.json"), key=lambda p: _natural_sort_key(p.name)):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        items = data.get("items", [])
+        if not items:
+            continue
+        words = [len(str(it.get("target") or it.get("nl") or "").split()) for it in items]
+        cues: list[str] = []
+        for it in items:
+            c = str(it.get("cue") or "").strip()
+            if c and c not in cues:
+                cues.append(c)
+        kc_counts: dict[str, int] = {}
+        for it in items:
+            for k in it.get("kcs", []):
+                norm = str(k).replace("KC_", "")
+                kc_counts[norm] = kc_counts.get(norm, 0) + 1
+        top_kcs = [k for k, _ in sorted(kc_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:4]]
+        entries.append(
+            {
+                "filename": path.name,
+                "id": data.get("id") or path.name.replace(".duet.json", ""),
+                "title": data.get("title") or path.name.replace(".duet.json", "").replace("_", " "),
+                "lang": data.get("lang") or "nl",
+                "created_at": data.get("created_at") or "",
+                "item_count": len(items),
+                "cued_count": sum(1 for it in items if it.get("cue")),
+                "avg_words": round(sum(words) / len(words), 1) if words else 0.0,
+                "focus_kcs": top_kcs,
+                "cues": cues[:8],
+            }
+        )
+    catalog = {
+        "version": 1,
+        "updated_at": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "drills": entries,
+    }
+    out = drills_dir / "catalog.json"
+    out.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return out
+
+
+def cmd_catalog(args: argparse.Namespace) -> int:
+    lang = (args.lang or DEFAULT_LANG).strip().lower()
+    drills_dir = Path(args.dir) if args.dir else drills_dir_for_lang(lang)
+    if not drills_dir.is_dir():
+        print(f"Error: drills directory not found: {drills_dir}", file=sys.stderr)
+        return 1
+    out = build_catalog(drills_dir)
+    cat = json.loads(out.read_text(encoding="utf-8"))
+    rel = out.resolve().relative_to(ROOT_DIR) if out.resolve().is_relative_to(ROOT_DIR) else out
+    print(f"Wrote {rel} ({len(cat['drills'])} drills, {out.stat().st_size} B)")
     return 0
 
 
@@ -453,6 +521,11 @@ def main() -> int:
     p_build.add_argument("--workers", type=int, default=3, help="Concurrent TTS workers (default: 3)")
     p_build.add_argument("--require-neural", action="store_true", help="Fail fast if neural edge-tts is unreachable")
     p_build.set_defaults(func=cmd_build)
+
+    p_cat = sub.add_parser("catalog", help="Rebuild catalog.json metadata index for a language's drills/ folder.")
+    p_cat.add_argument("--lang", default=DEFAULT_LANG, help="Target language code (default: nl)")
+    p_cat.add_argument("--dir", help="Optional custom drills directory path")
+    p_cat.set_defaults(func=cmd_catalog)
 
     p_serve = sub.add_parser("serve", help="Serve docs/duet/ locally for desktop/localhost testing.")
     p_serve.add_argument("--host", default="127.0.0.1")

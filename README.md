@@ -36,7 +36,7 @@ An evidence-based, multi-language tutoring workspace that turns weekly tutor les
 
 1. Create `road_to_B1/it/` with `anki/config.json` (setting `"deck": "Italian"`), `audio/drills/`, `audio/inbox/`, `audio/tutor/`, and `checkpoints/`.
 2. Drop your first lesson PDF into `road_to_B1/it/les01/` and run `process-lesson` for `it`.
-3. Pass `--lang it` to any CLI tool (`anki_sync.py`, `duet_drill.py`, `tutor_tts.py`) and switch the **Language** dropdown in the Duet PWA (`docs/duet/`) to **`IT · Italian`**.
+3. Pass `--lang it` to any CLI tool (`anki_sync.py`, `duet_drill.py`, `tutor_tts.py`) and open `<your-site>/it` (or `<your-site>/duet/it`) for the Italian Duet PWA.
 
 ## One-Time Setup
 
@@ -64,7 +64,7 @@ python3 -m venv .venv
 ```
 
 ### 4. Hands-Free Duet PWA + Google Drive Sign-In (GitHub Pages & Google Cloud Console)
-`docs/duet/index.html` is a **100% static page** (no backend, no secrets in Git) with a built-in language switcher (`NL`, `IT`, plus auto-discovery of any language folder under `road_to_B1/`). It loads `.duet.json` drills straight from `road_to_B1/<lang>/audio/drills/`, records a mixed `.webm` Duet with zero earbud echo, and auto-uploads recordings into `road_to_B1/<lang>/audio/inbox/`.
+`docs/duet/index.html` is a **100% static page** (no backend, no secrets in Git) routed by URL (`<site>/nl`, `<site>/it`, or `<site>/duet/<lang>`). It loads `.duet.json` drills + `catalog.json` from `road_to_B1/<lang>/audio/drills/`, recommends your next unplayed or due drill across 50+ drills using `inbox/` history, records a mixed `.webm` Duet with zero earbud echo, and auto-uploads recordings into `road_to_B1/<lang>/audio/inbox/`.
 
 Because browser mic recording and Google OAuth require **HTTPS**, complete these steps once:
 
@@ -85,8 +85,8 @@ Because browser mic recording and Google OAuth require **HTTPS**, complete these
        - `http://127.0.0.1:8787` *(optional, for local testing via `python3 scripts/duet_drill.py serve`)*
      - Click **Create** and copy the **Client ID** (`....apps.googleusercontent.com`). *(No Client Secret is needed.)*
 3. **Connect on Android Chrome:**
-   - Open `https://<github-username>.github.io/<repo-name>/duet/?client_id=YOUR_CLIENT_ID` once (this saves your Client ID in your browser's `localStorage` and strips it from the URL).
-   - Tap **Sign in to Google Drive** → on Google's unverified Testing-mode screen, tap **Continue** → pick your language (`NL`, `IT`, ...) and drills from `road_to_B1/<lang>/audio/drills/` load automatically.
+   - Open `https://<github-username>.github.io/<repo-name>/nl?client_id=YOUR_CLIENT_ID` once (saves your Client ID in `localStorage` and strips it from the URL).
+   - Tap **Sign in to Google Drive** → on Google's unverified Testing-mode screen, tap **Continue** → your drills from `road_to_B1/<lang>/audio/drills/` load automatically with a **Recommended Next** card and `All / New / Due / Done` filters.
    - Tap **⋮ → Add to Home screen** in Chrome to install it as an offline-capable PWA.
 4. **Controls & troubleshooting:**
    - **Earbuds / Lock-screen controls:** Play/Pause pauses timer & recorder; **Next** advances to the next beat early (or advances in **Self-paced** mode); **Prev** repeats the current phrase or goes back.

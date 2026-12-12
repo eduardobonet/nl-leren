@@ -427,6 +427,13 @@ class TestDuetDrillAndTTS(unittest.TestCase):
             self.assertEqual(it_bundle["target_voice"], "it-IT-ElsaNeural")
             self.assertEqual(base64.b64decode(it_bundle["items"][0]["target_audio_b64"]).decode(), "FAKE:Buongiorno.")
 
+            # Verify catalog.json generation
+            cat_path = duet_drill.build_catalog(root)
+            cat = json.loads(cat_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(cat["drills"]), 2)
+            self.assertEqual(cat["drills"][0]["filename"], "it_out.duet.json")
+            self.assertIn("hoewel", cat["drills"][1]["cues"])
+
     def test_dutch_tts_list_voices_cli(self) -> None:
         for script_name in ("tutor_tts.py", "dutch_tts.py"):
             res = subprocess.run(
@@ -468,7 +475,10 @@ class TestDuetWebPWA(unittest.TestCase):
             "wakeLock",
             "nl_repeats",
             "target_repeats",
-            "discoverLanguageFolders",
+            "resolveLangFromUrl",
+            "pickRecommendedDrill",
+            "parseInboxHistory",
+            "catalog.json",
             "target_audio_b64",
             "cue_audio_b64",
             "createSilentAudioTimer",
@@ -477,6 +487,9 @@ class TestDuetWebPWA(unittest.TestCase):
             "forceTimed",
         ):
             self.assertIn(needle, inline_js, f"Missing expected PWA hook: {needle}")
+        self.assertNotIn('id="lang-select"', html, "Language picker dropdown should be removed in favor of URL routing")
+        for route in ("nl/index.html", "it/index.html", "duet/nl/index.html", "duet/it/index.html", "404.html"):
+            self.assertTrue((ROOT_DIR / "docs" / route).is_file(), f"Missing URL route file: docs/{route}")
 
         # Ensure waitWithProgress does NOT rely on requestAnimationFrame (breaks on locked phone!)
         m_wait = re.search(r"function waitWithProgress\(.*?\n    \}", inline_js, re.S)
